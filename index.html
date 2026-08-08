@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b74c6">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Vysoké Tatry — túry</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+:root{
+  --bg:#eef4fa;--panel:#fff;--panel2:#f4f8fc;--ink:#152a3e;--muted:#5a7085;--faint:#93a6b8;
+  --line:#e3ecf4;--line2:#cddbe8;--blue:#2b74c6;--blue-d:#1f5aa0;--blue-soft:#e6f0fb;--blue-ink:#123a63;
+  --easy:#2f9e5c;--medium:#cf941c;--hard:#db6a3a;--expert:#8a44b0;
+  --maxw:1180px;
+  --num:"Space Grotesk",system-ui,sans-serif;--sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Roboto,sans-serif;
+  --bar:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 16px}
+button{font-family:inherit;cursor:pointer}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+header{position:sticky;top:0;z-index:40;background:rgba(238,244,250,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:12px;padding:11px 0}
+.logo{display:flex;align-items:center;gap:9px;flex:none}
+.logo svg{width:29px;height:29px}
+.logo b{font-size:15.5px;font-weight:800;line-height:1;letter-spacing:-.01em}
+.logo small{display:block;font-size:9px;letter-spacing:.15em;color:var(--blue);text-transform:uppercase;font-weight:700;margin-top:2px}
+.hactions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.wxchip{display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line2);border-radius:22px;padding:5px 13px 5px 8px;font-weight:700;color:var(--ink)}
+.wxchip .tv{font-family:var(--num);font-size:15px}
+.wxchip small{display:block;font-size:9px;color:var(--faint);font-weight:600;letter-spacing:.02em;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.tabwrap{min-height:calc(100vh - var(--bar) - 60px);padding-bottom:calc(var(--bar) + 18px + env(safe-area-inset-bottom))}
+.tab{display:none}.tab.on{display:block;animation:fade .18s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+.tools{display:flex;gap:9px;padding:13px 0}
+.searchbox{flex:1;position:relative}
+.searchbox input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:12px 12px 12px 38px;font-size:15px;font-family:inherit;color:var(--ink);outline:none}
+.searchbox input:focus{border-color:var(--blue)}
+.searchbox>svg{position:absolute;left:12px;top:12px;opacity:.45}
+.filterbtn{background:var(--blue);border:1px solid var(--blue);color:#fff;border-radius:12px;padding:0 16px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px;position:relative}
+.filterbtn .fbadge{position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;border-radius:10px;background:var(--medium);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;padding:0 5px}
+.filterbtn.has .fbadge{display:flex}
+
+.offline-banner{display:none;background:#fbf1df;color:#8a6416;font-size:12.5px;text-align:center;padding:7px 12px;border-radius:10px;margin:12px 0 0}
+.offline-banner.show{display:block}
+.count{font-family:var(--num);font-size:12px;color:var(--faint);margin:6px 3px 11px;letter-spacing:.02em}
+.pagetitle{font-size:22px;font-weight:800;letter-spacing:-.02em;margin:18px 0 3px}
+.dlphotos{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:12px 14px;margin:12px 0 2px}
+.dlphotos.hide{display:none}
+.dltext{flex:1;min-width:150px}
+.dltext b{font-size:14px;color:var(--ink)}
+.dltext small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+#dlBtn{border:none;background:var(--blue);color:#fff;border-radius:10px;padding:10px 16px;font-weight:700;font-size:13px;white-space:nowrap}
+#dlBtn:disabled{opacity:.6}
+.dlbar{flex-basis:100%;height:6px;border-radius:4px;background:var(--line2);overflow:hidden;display:none}
+.dlbar.on{display:block}
+.dlbar i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
+.pagesub{font-size:13.5px;color:var(--muted);margin-bottom:16px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;position:relative;transition:box-shadow .16s,transform .1s,border-color .16s;overflow:hidden}
+.card:active{transform:scale(.99)}
+@media(hover:hover){.card:hover{box-shadow:0 10px 28px #1c4e8817;border-color:var(--line2);transform:translateY(-2px)}}
+.cphoto{height:132px;background:linear-gradient(135deg,#dbe8f5,#c6ddf0);position:relative;overflow:hidden}
+.cphoto img{width:100%;height:100%;object-fit:cover;display:block}
+.cphoto .ph-skel{position:absolute;inset:0;background:linear-gradient(90deg,#dbe8f5,#e8f1fa,#dbe8f5);background-size:200% 100%;animation:sh 1.3s infinite}
+.cphoto .grad{position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#0c2c4bcc)}
+.cphoto .ptype{position:absolute;top:11px;left:12px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:#12395fbb;padding:4px 9px;border-radius:20px;backdrop-filter:blur(3px)}
+.cphoto .cdiff{position:absolute;top:11px;right:12px}
+.cphoto .cname{position:absolute;left:14px;right:14px;bottom:10px;color:#fff;font-size:18px;font-weight:800;line-height:1.14;letter-spacing:-.01em;text-shadow:0 1px 8px #0006}
+.cbody{padding:12px 15px 14px}
+.cstart{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-bottom:9px}
+.cstart svg{flex:none;opacity:.6}
+.cdiff{font-size:10px;font-weight:800;letter-spacing:.03em;padding:4px 9px;border-radius:20px;white-space:nowrap;text-transform:uppercase}
+.d-easy{color:#fff;background:var(--easy)}.d-medium{color:#fff;background:var(--medium)}.d-hard{color:#fff;background:var(--hard)}.d-expert{color:#fff;background:var(--expert)}
+.pill-easy{color:var(--easy);background:#e6f5ec}.pill-medium{color:var(--medium);background:#faf1dc}.pill-hard{color:var(--hard);background:#fae8e0}.pill-expert{color:var(--expert);background:#f2e6f8}
+.spark{height:46px;margin:2px 0 11px}
+.cstats{display:flex;font-family:var(--num);border-top:1px solid var(--line);padding-top:11px}
+.cstats div{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}
+.cstats div+div{border-left:1px solid var(--line)}
+.cstats b{font-size:15px;font-weight:700}.cstats span{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-top:2px;font-family:var(--sans)}
+.cdone{position:absolute;top:11px;right:12px;width:23px;height:23px;border-radius:50%;background:var(--blue);color:#fff;display:none;align-items:center;justify-content:center;font-size:12px;z-index:3;box-shadow:0 2px 6px #0003}
+.card.done .cdone{display:flex}.card.done .cphoto .cdiff{display:none}
+.cplan{position:absolute;top:12px;right:13px;color:#ffd85a;display:none;font-size:16px;z-index:3;text-shadow:0 1px 4px #0007}.card.plan:not(.done) .cplan{display:block}
+
+.scrim{position:fixed;inset:0;background:#0a223b55;backdrop-filter:blur(2px);z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:100;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -12px 44px #12395f26;transform:translateY(100%);transition:transform .27s cubic-bezier(.3,.9,.35,1);max-height:94vh;display:flex;flex-direction:column}
+.sheet.on{transform:none}
+.grab{width:42px;height:4px;border-radius:3px;background:var(--line2);margin:10px auto 3px;flex:none}
+.sheetscroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 18px calc(24px + env(safe-area-inset-bottom))}
+@media(min-width:680px){
+  .sheet{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-46%) scale(.985);width:700px;max-width:92vw;border-radius:22px;max-height:90vh;opacity:0;pointer-events:none}
+  .sheet.on{transform:translate(-50%,-50%);opacity:1;pointer-events:auto}.grab{display:none}.sheetscroll{padding-top:12px}
+}
+.dclose{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;background:var(--panel);border:1px solid var(--line2);color:var(--muted);font-size:16px;z-index:6;display:flex;align-items:center;justify-content:center}
+.fttl{display:flex;align-items:center;justify-content:space-between;padding:8px 0 2px}
+.fttl h3{margin:0;font-size:19px;font-weight:800}
+.fttl button{background:none;border:none;font-size:13px;color:var(--muted);text-decoration:underline}
+.flabel{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:20px 0 10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font-size:13.5px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:7px}
+.chip .dot{width:9px;height:9px;border-radius:50%}.chip.on{background:var(--blue-soft);border-color:var(--blue);color:var(--blue-ink)}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;border:none;background:none;padding:10px 5px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--blue);color:#fff}
+.timewrap{display:flex;align-items:center;gap:12px}.timewrap input{flex:1;accent-color:var(--blue)}.timeval{font-family:var(--num);font-size:13px;min-width:80px;text-align:right}
+.togglerow{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:14px;font-size:14px;font-weight:600}
+.switch{width:47px;height:28px;border-radius:14px;background:var(--line2);position:relative;transition:.2s;flex:none}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0003}
+.switch.on{background:var(--blue)}.switch.on::after{left:22px}
+.applybtn{position:sticky;bottom:0;margin:22px -18px 0;padding:14px 18px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(180deg,transparent,var(--bg) 28%)}
+.applybtn button{width:100%;background:var(--blue);color:#fff;border:none;border-radius:14px;padding:16px;font-size:15px;font-weight:800}
+
+/* detail */
+.dhero{margin:0 -18px 4px;height:240px;background:linear-gradient(135deg,#dbe8f5,#c6ddf0);position:relative;overflow:hidden;transition:height .05s linear}
+@media(min-width:680px){.dhero{border-radius:16px 16px 0 0;margin-top:-12px}}
+.dhero .track{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.dhero .track::-webkit-scrollbar{display:none}
+.dhero .track img{width:100%;height:100%;object-fit:cover;flex:none;scroll-snap-align:center}
+.dhero .credit{position:absolute;bottom:6px;right:8px;font-size:9px;color:#fff;background:#0c2c4b99;padding:2px 7px;border-radius:9px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dhero .grad{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(180deg,transparent,#0c2c4bcc);pointer-events:none}
+.dhero .htext{position:absolute;left:16px;right:16px;bottom:11px;color:#fff;pointer-events:none}
+.dhero .dtype{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.92}
+.dhero .dname{font-size:25px;font-weight:800;line-height:1.06;letter-spacing:-.01em;text-shadow:0 1px 10px #0007;margin-top:3px}
+.dstart{font-size:13px;color:var(--muted);margin:13px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dstart .acc{color:var(--blue-ink);background:var(--blue-soft);padding:2px 9px;border-radius:11px;font-weight:600;font-size:11.5px}
+.dmeta{display:flex;align-items:center;gap:9px;margin-bottom:15px;flex-wrap:wrap}
+.dblazes{display:flex;gap:5px}.blaze{width:15px;height:15px;border-radius:4px;border:1px solid #0002}
+.dstats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.dstats .st{background:var(--panel);padding:12px 8px;font-family:var(--num);text-align:center}
+.dstats b{display:block;font-size:16px;font-weight:700}.dstats span{font-size:8.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:2px;display:block;font-family:var(--sans)}
+.dstats .st b.live{color:var(--blue)}
+.ddesc{font-size:14.5px;color:#2b3f52;line-height:1.62}
+.sect{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:22px 0 11px;display:flex;align-items:center;gap:9px}
+.sect::after{content:"";flex:1;height:1px;background:var(--line)}
+.sect .badge{font-size:9px;letter-spacing:.03em;background:var(--blue-soft);color:var(--blue);padding:2px 8px;border-radius:11px;text-transform:none;font-weight:700;font-family:var(--sans)}
+.sect .badge.approx{background:#faf1dc;color:var(--medium)}
+.viz{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 8px 4px}
+.mapbox{height:280px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--panel2)}
+.maptip{font-size:11px;color:var(--faint);margin:7px 3px 0;text-align:center}
+.skel{height:120px;border-radius:11px;background:linear-gradient(90deg,#eef4fa,#f6f9fd,#eef4fa);background-size:200% 100%;animation:sh 1.3s infinite}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.foodbox{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 15px;font-size:13.5px;color:#2b3f52;line-height:1.55}
+.foodbox .ico{display:inline-flex;width:30px;height:30px;border-radius:9px;align-items:center;justify-content:center;margin-right:9px;vertical-align:middle}
+.foodbox b{color:var(--ink)}
+.foodrow{display:flex;align-items:flex-start;gap:0;margin-bottom:10px}.foodrow:last-child{margin-bottom:0}
+.transit{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 15px}
+.transit .row{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:13.5px}
+.transit .row .t{font-family:var(--num);font-weight:700;font-size:16px;color:var(--blue-ink);min-width:62px}
+.transit input[type=time]{font-family:var(--num);border:1px solid var(--line2);border-radius:9px;padding:6px 9px;font-size:14px;background:var(--panel2)}
+.transit .note{font-size:11.5px;color:var(--faint);margin-top:8px;line-height:1.5}
+.transit a{color:var(--blue);font-weight:600;text-decoration:none}
+.wp{display:flex;align-items:center;gap:12px;padding:9px 3px;border-bottom:1px solid var(--line)}.wp:last-child{border-bottom:none}
+.wpi{width:26px;height:26px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--panel2);border:1px solid var(--line2)}
+.wpn{flex:1;font-size:14px;font-weight:500}.wpn small{display:block;font-size:11px;color:var(--faint);font-weight:400}
+.wpd{font-family:var(--num);font-size:12px;color:var(--muted);text-align:right}.wpd b{color:var(--ink)}
+.dhut{display:flex;gap:11px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin-bottom:8px}
+.dhut .hi{width:30px;height:30px;flex:none;border-radius:8px;background:var(--blue-soft);color:var(--blue);display:flex;align-items:center;justify-content:center}
+.dhut b{font-size:14px}.dhut span{font-size:11.5px;color:var(--faint)}.dhut .he{margin-left:auto;font-family:var(--num);font-size:12px;color:var(--blue)}
+.dact{display:flex;gap:9px;margin-top:22px}
+.dact button{flex:1;border-radius:13px;padding:15px 8px;font-size:14px;font-weight:800;border:1px solid var(--line2);background:var(--panel);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:7px}
+.dact button.nav{background:var(--blue);color:#fff;border-color:var(--blue)}
+.dact button.on.done{background:var(--blue-soft);border-color:var(--blue);color:var(--blue)}
+.dact button.on.plan{background:#faf1dc;border-color:var(--medium);color:var(--medium)}
+
+/* weather tab */
+.wxsearch{position:relative;margin-bottom:12px}
+.wxsearch input{width:100%;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:12px 12px 12px 38px;font-size:15px;font-family:inherit;outline:none}
+.wxsearch input:focus{border-color:var(--blue)}.wxsearch>svg{position:absolute;left:12px;top:12px;opacity:.45}
+.wxpick{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px}.wxpick::-webkit-scrollbar{display:none}
+.wxpick button{flex:none;padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.wxpick button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.wxnow{display:flex;align-items:center;gap:16px;background:linear-gradient(135deg,#eaf3fd,#dcecfa);border-radius:16px;padding:18px 20px;margin:6px 0 14px}
+.wxnow .t{font-size:44px;font-weight:700;font-family:var(--num);line-height:1}
+.wxnow .m{font-size:13px;color:#2a5478}.wxnow .m b{color:#123a5f;font-size:16px;display:block;margin-bottom:2px}
+.wxrisks{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+.risk{font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:11px;display:inline-flex;gap:6px;align-items:center}
+.risk.warn{background:#faf1dc;color:var(--medium)}.risk.danger{background:#fae8e0;color:var(--hard)}.risk.ok{background:#e6f5ec;color:var(--easy)}
+.wxgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:12px}
+.wxgrid.mini{grid-template-columns:repeat(5,1fr);gap:5px}
+.wxgrid.mini .wxday{padding:8px 2px}
+.wxgrid.mini .wxday .dn{font-size:10.5px}
+.wxgrid.mini .wxday .tt{font-size:11px}
+.wxgrid.mini .wxday svg{width:22px;height:22px}
+.wxday{text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 4px}
+.wxday .dn{font-size:11px;color:var(--muted);text-transform:capitalize;font-weight:600}
+.wxday .tt{font-family:var(--num);font-size:13px;margin-top:6px}.wxday .tt b{color:var(--ink)}.wxday .tt span{color:var(--faint)}
+.wxday .pp{font-size:9.5px;color:var(--blue);margin-top:3px;font-family:var(--num)}
+
+/* warnings tab */
+.rulebox{font-size:13.5px;color:#2b3f52;line-height:1.62;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:14px 15px;margin-bottom:11px}
+.rulebox b{color:var(--ink)}
+.linkrow{display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:13px 14px;text-decoration:none;color:var(--ink);margin-bottom:8px}
+.linkrow b{font-size:14px}.linkrow span{font-size:11.5px;color:var(--faint);display:block}.linkrow .go{margin-left:auto;color:var(--blue);font-size:17px}
+
+/* custom tab */
+.custmap{height:340px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);margin-bottom:12px}
+.custrow{display:flex;gap:9px;margin-bottom:10px}
+.custrow input{flex:1;background:var(--panel);border:1px solid var(--line2);border-radius:11px;padding:11px 13px;font-size:14px;font-family:inherit;outline:none}
+.custrow button{background:var(--blue);color:#fff;border:none;border-radius:11px;padding:0 15px;font-weight:700;font-size:13.5px}
+.cpts{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.cpt{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:13.5px}
+.cpt .n{width:22px;height:22px;flex:none;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;font-family:var(--num)}
+.cpt .nm{flex:1}.cpt .del{color:var(--faint);font-size:18px;background:none;border:none;padding:0 4px}
+.cbtns{display:flex;gap:9px;margin-bottom:14px}
+.cbtns button{flex:1;border-radius:12px;padding:13px;font-weight:800;font-size:14px;border:1px solid var(--line2);background:var(--panel);color:var(--ink)}
+.cbtns button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cbtns button:disabled{opacity:.4}
+.paceseg{margin-bottom:14px}
+.custmap{position:relative}
+.maphint{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:500;background:#123a63ee;color:#fff;font-size:11.5px;font-weight:600;padding:6px 13px;border-radius:20px;display:none;box-shadow:0 2px 8px #0003}
+.maphint.on{display:block;animation:fade .2s}
+.cpts{gap:0}
+.cpt{position:relative;margin-bottom:0}
+.chainline{width:2px;height:13px;background:var(--line2);margin:0 0 0 23px}
+.addcielwrap{margin-bottom:16px}
+.addciel{width:100%;border:1.5px dashed var(--line2);background:var(--panel);color:var(--blue);border-radius:12px;padding:13px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.addciel span{font-size:19px;line-height:.8}
+.addmenu{display:none;gap:8px;margin-top:8px}
+.addmenu.on{display:flex}
+.addmenu button{flex:1;flex-direction:column;gap:6px;border:1px solid var(--line2);background:var(--panel);border-radius:12px;padding:13px 6px;font-size:11.5px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;text-align:center}
+.addmenu button svg{width:21px;height:21px;color:var(--blue)}
+.addmenu button.on{background:var(--blue-soft);border-color:var(--blue)}
+.addsearch{display:none;margin-top:8px}
+.addsearch.on{display:block}
+.suggest{margin-top:7px;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.suggest:empty{display:none;border:none}
+.suggest button{width:100%;text-align:left;border:none;background:none;padding:12px 14px;border-bottom:1px solid var(--line);font-size:14px;display:flex;flex-direction:column;gap:2px}
+.suggest button:last-child{border-bottom:none}
+.suggest button:active{background:var(--panel2)}
+.suggest button b{font-weight:600;color:var(--ink)}
+.suggest button small{color:var(--faint);font-size:11.5px}
+.suggest .msg{padding:13px 14px;color:var(--faint);font-size:12.5px;text-align:center}
+
+/* custom bergfex stage */
+#tab-custom.on{display:block}
+.custstage{position:fixed;left:0;right:0;top:0;bottom:calc(var(--bar) + env(safe-area-inset-bottom));z-index:35;margin:0}
+body.custview #topbar{display:none}
+.custstage .custmap{position:absolute;inset:0;height:auto;border:none;border-radius:0;margin:0}
+.custstage .leaflet-control-attribution{display:none}
+.custsheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px #12395f2e;padding:0 16px 16px;max-height:82%;overflow-y:auto;-webkit-overflow-scrolling:touch;z-index:600;transform:translateY(0);touch-action:pan-y}
+.csgrab{width:44px;height:5px;border-radius:3px;background:var(--line2);margin:9px auto 9px;cursor:grab}
+.csgrabwrap{position:sticky;top:0;background:var(--bg);padding-top:2px;margin:0 -16px;z-index:2}
+.csgrabwrap .csgrab{margin:9px auto 4px}
+.cscredit{font-size:9.5px;color:var(--faint);text-align:center;margin:8px 0 -4px}
+.csrow{display:flex;align-items:center;gap:10px;margin-bottom:11px}
+.csTempo{background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:8px 14px;font-size:13px;color:var(--muted);font-weight:600}
+.csTempo b{color:var(--blue);font-weight:700}
+.csOkruh{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:var(--muted)}
+.tempopop{display:none;gap:6px;margin:-5px 0 11px}
+.tempopop.on{display:flex}
+.tempopop button{flex:1;border:1px solid var(--line2);background:var(--panel);border-radius:10px;padding:9px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.tempopop button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cschain{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;padding:2px 0 11px;gap:0;min-height:34px}
+.cschain::-webkit-scrollbar{display:none}
+.cschain:empty::before{content:"Zatiaľ žiadne body — pridaj cieľ (＋).";color:var(--faint);font-size:12.5px}
+.chpill{flex:none;display:flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line2);border-radius:22px;padding:6px 8px 6px 6px}
+.chpill .n{width:22px;height:22px;flex:none;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;font-family:var(--num)}
+.chpill .nm{max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:600}
+.chpill .del{border:none;background:none;color:var(--faint);font-size:15px;padding:0 3px 0 0}
+.chconn{flex:none;width:14px;height:2px;background:var(--line2);margin:0 3px}
+.chadd{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px dashed var(--line2);background:var(--panel);color:var(--blue);font-size:20px;display:flex;align-items:center;justify-content:center;line-height:.7}
+.csbtns{display:flex;gap:9px;margin-top:4px}
+.csbtns button{flex:1;border-radius:12px;padding:13px;font-weight:800;font-size:14px;border:1px solid var(--line2);background:var(--panel);color:var(--ink)}
+.csbtns button.pri{background:var(--blue);color:#fff;border-color:var(--blue)}
+.csbtns button:disabled{opacity:.4}
+
+/* fullscreen overlays */
+.fsov{position:fixed;inset:0;z-index:800;background:#08131fee;display:none;flex-direction:column}
+.fsov.on{display:flex}
+.fsclose{position:absolute;top:calc(12px + env(safe-area-inset-top));left:64px;z-index:820;display:flex;align-items:center;gap:7px;height:42px;padding:0 16px 0 12px;border-radius:22px;background:#ffffff;color:#12395f;border:none;font-size:14px;font-weight:700;box-shadow:0 3px 12px #0004}
+#navMap .leaflet-control-attribution{display:none}
+.fstrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.fstrack::-webkit-scrollbar{display:none}
+.fstrack img{min-width:100%;height:100%;object-fit:contain;scroll-snap-align:center}
+.fsmapbox{flex:1}
+
+/* detail gallery + fact */
+.dgal{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:10px 0 0}.dgal::-webkit-scrollbar{display:none}
+.dgal img{width:92px;height:66px;object-fit:cover;border-radius:10px;flex:none;border:1px solid var(--line)}
+.dhero{cursor:pointer}
+.dhero .expand{position:absolute;top:10px;right:10px;background:#0c2c4bcc;color:#fff;font-size:10px;padding:4px 9px;border-radius:11px;display:flex;align-items:center;gap:5px;z-index:3}
+.mapbox{cursor:pointer;position:relative}
+.mapbox .leaflet-control-attribution{display:none}
+.mapbox .expand{position:absolute;top:10px;right:52px;z-index:600;background:#0c2c4bcc;color:#fff;font-size:10px;padding:5px 10px;border-radius:11px;pointer-events:none}
+.factbox{background:linear-gradient(135deg,#eef5fd,#e3eefa);border:1px solid var(--line);border-radius:13px;padding:14px 15px;font-size:14px;color:#26415c;line-height:1.55;display:flex;gap:12px}
+.factbox .ico{flex:none;width:30px;height:30px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;color:var(--blue)}
+.dseason{font-size:12px;color:var(--muted);margin:12px 0 2px}.dseason b{color:var(--ink)}
+.okruhrow{display:flex;align-items:center;gap:12px;margin:14px 0 2px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:13px}
+.okruhrow>div:first-child{flex:1}
+.okruhrow b{font-size:14px;color:var(--ink)}
+.okruhrow small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+
+/* bottom bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:80;height:calc(var(--bar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex}
+.tabbar button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--faint);font-size:10px;font-weight:600;padding-top:8px}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button.on{color:var(--blue)}
+.tabbar button.navbtn.live{color:var(--blue)}
+.tabbar button .liveDot{position:absolute;top:7px;margin-left:15px;width:7px;height:7px;border-radius:50%;background:#e03b2f;display:none}
+.tabbar button.navbtn.live .liveDot{display:block}
+
+.empty{text-align:center;padding:56px 20px;color:var(--faint)}
+.empty svg{opacity:.4;margin-bottom:10px}
+.leaflet-container{font:inherit}
+
+/* nav overlay */
+.navov{position:fixed;inset:0;z-index:900;background:var(--bg);display:none;flex-direction:column}
+.navov.on{display:flex}
+#navMap{flex:1;min-height:0}
+.navtop{position:absolute;top:0;left:0;right:0;z-index:410;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 15px 12px;background:linear-gradient(180deg,#eef4faf5,#eef4fa00)}
+.navtop b{font-size:15px;font-weight:800}
+.navtop .x,.navtop .rc{width:38px;height:38px;border-radius:50%;border:1px solid var(--line2);background:var(--panel);display:flex;align-items:center;justify-content:center;font-size:17px}
+.navtop .x{margin-left:auto}
+.navpanel{position:absolute;left:0;right:0;bottom:0;z-index:410;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #12395f22;padding:15px 18px calc(16px + env(safe-area-inset-bottom))}
+.navprof{height:66px;margin:0 -4px 12px;position:relative}
+.navstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center;font-family:var(--num)}
+.navstats b{font-size:21px;font-weight:700;line-height:1;display:block}
+.navstats .big{font-size:26px;color:var(--blue)}
+.navstats span{font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-top:4px;display:block;font-family:var(--sans)}
+.navhint{font-size:13px;color:var(--muted);text-align:center;padding:14px}
+.navme{background:none;border:none}
+.navarrow{width:36px;height:36px;filter:drop-shadow(0 1px 3px #0006);transition:transform .25s ease-out}
+.navarrow svg{width:100%;height:100%;display:block}
+.navphase{text-align:center;font-size:12px;font-weight:600;padding:7px 10px;border-radius:10px;margin:-2px 0 12px}
+.navphase.on{background:#e6f5ec;color:#2f7d4f}
+.navphase.off{background:#fde6e6;color:#c0392b}
+.navphase:not(.on):not(.off){background:var(--blue-soft);color:var(--blue)}
+.navstop{width:100%;margin-top:12px;border:1px solid var(--line2);background:var(--panel);color:#c0392b;border-radius:12px;padding:12px;font-weight:700;font-size:13.5px}
+/* ===================== POLISH / GLOW-UP ===================== */
+body{background:
+  radial-gradient(1200px 620px at 82% -8%, #dcebfb 0%, rgba(220,235,251,0) 60%),
+  radial-gradient(1000px 560px at -12% 6%, #e7f0fb 0%, rgba(231,240,251,0) 55%),
+  linear-gradient(180deg,#eef4fa,#e9f1f9);
+  background-attachment:fixed}
+/* universal tactile press */
+button{transition:transform .09s ease, box-shadow .18s ease, background .18s ease, color .18s ease, border-color .18s}
+button:active{transform:scale(.965)}
+/* header refinement */
+#topbar{background:rgba(240,246,251,.82)}
+.logo b{background:linear-gradient(90deg,#173a5e,#2b74c6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.wxchip{box-shadow:0 2px 10px #2b74c614;transition:transform .12s, box-shadow .18s}
+.wxchip:active{transform:scale(.96)}
+/* cards: entrance + depth + press + photo zoom */
+@keyframes cardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.card{box-shadow:0 2px 10px #12395f10, 0 10px 26px #12395f0a;animation:cardIn .42s cubic-bezier(.2,.7,.25,1) both}
+.grid .card:nth-child(1){animation-delay:.03s}.grid .card:nth-child(2){animation-delay:.06s}.grid .card:nth-child(3){animation-delay:.09s}
+.grid .card:nth-child(4){animation-delay:.12s}.grid .card:nth-child(5){animation-delay:.15s}.grid .card:nth-child(6){animation-delay:.18s}
+.grid .card:nth-child(7){animation-delay:.21s}.grid .card:nth-child(8){animation-delay:.24s}
+.card:active{transform:scale(.982);box-shadow:0 1px 6px #12395f14}
+@media(hover:hover){.card:hover{box-shadow:0 6px 18px #12395f18, 0 18px 40px #12395f12;transform:translateY(-2px);border-color:var(--line2)}}
+.cphoto img{transition:transform .7s cubic-bezier(.2,.6,.2,1)}
+@media(hover:hover){.card:hover .cphoto img{transform:scale(1.05)}}
+.card:active .cphoto img{transform:scale(1.03)}
+.cphoto .ptype{background:#0f335acc;box-shadow:0 2px 8px #0003}
+/* difficulty pills: gentle depth */
+.cdiff,.cdiff.pill-easy,.pill-easy,.pill-medium,.pill-hard,.pill-expert{box-shadow:0 1px 4px #12395f14}
+.cphoto .cdiff{backdrop-filter:blur(4px);box-shadow:0 2px 8px #0003}
+/* stat grid: soft inner cards */
+.dstats{box-shadow:0 3px 14px #12395f0e}
+.dstats .st{transition:background .2s}
+.dstats .st b{letter-spacing:-.01em}
+/* boxes lift */
+.foodbox,.factbox,.viz,.okruhrow,.wxnow{box-shadow:0 3px 14px #12395f0c}
+/* hero: cinematic zoom + smoother */
+.dhero img{animation:kb 20s ease-out both}
+@keyframes kb{from{transform:scale(1.08)}to{transform:scale(1)}}
+.dhero .expand{backdrop-filter:blur(4px);transition:transform .12s}
+.dhero .expand:active{transform:scale(.94)}
+.dgal img{transition:transform .5s, box-shadow .2s}
+.dgal img:active{transform:scale(.95)}
+@media(hover:hover){.dgal img:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 6px 16px #12395f22}}
+/* primary CTAs: gradient + glow */
+.dact button.nav{background:linear-gradient(135deg,#3480d6,#1f5aa0);border-color:transparent;box-shadow:0 6px 18px #2b74c63a}
+.filterbtn{background:linear-gradient(135deg,#3480d6,#215fa6);border-color:transparent;box-shadow:0 4px 14px #2b74c633}
+.csbtns button.pri,.cbtns button.pri{background:linear-gradient(135deg,#3480d6,#1f5aa0);border-color:transparent;box-shadow:0 6px 18px #2b74c63a}
+#dNav,.navstop{transition:transform .09s, box-shadow .18s}
+/* chips / segments press */
+.chip,.seg button,.tempopop button,.addmenu button,.suggest button{transition:all .16s}
+.chip:active,.seg button:active{transform:scale(.96)}
+.chip.on{box-shadow:0 3px 10px #2b74c626}
+/* bottom bar: active lift + accent */
+.tabbar{box-shadow:0 -6px 22px #12395f12}
+.tabbar button{transition:color .2s;position:relative}
+.tabbar button svg{transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.tabbar button.on svg{transform:translateY(-2px) scale(1.12)}
+.tabbar button.on::before{content:"";position:absolute;top:2px;width:26px;height:3px;border-radius:3px;background:var(--blue);box-shadow:0 1px 6px #2b74c688;animation:barPop .25s ease}
+@keyframes barPop{from{opacity:0;transform:scaleX(.3)}to{opacity:1;transform:none}}
+/* scrim deeper blur */
+.scrim{background:#0a223b66;backdrop-filter:blur(3px) saturate(1.1)}
+/* skeleton shimmer smoother */
+.skel,.ph-skel{background:linear-gradient(100deg,#e4eef8 30%,#f4f9fd 50%,#e4eef8 70%);background-size:220% 100%}
+/* profile + viz fade-in */
+.viz svg,.navprof svg{animation:vizIn .5s ease both}
+@keyframes vizIn{from{opacity:0}to{opacity:1}}
+/* switch glow when on */
+.switch.on{box-shadow:0 2px 10px #2b74c644}
+/* nav phase pill subtle pop */
+.navphase{animation:fade .25s}
+/* sheet grab handle nicer */
+.grab{opacity:.9}
+/* count text */
+.count{font-weight:600}
+</style>
+</head>
+<body>
+
+<header id="topbar">
+  <div class="wrap"><div class="hrow">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" fill="none"><path d="M2 28 L11 9 L15 17 L20 5 L30 28 Z" fill="#e6f0fb" stroke="#2b74c6" stroke-width="1.6" stroke-linejoin="round"/><path d="M20 5 L17 11 L23 11 Z" fill="#fff"/><path d="M11 9 L8.5 14 L14 14 Z" fill="#fff"/></svg>
+      <div><b>Vysoké Tatry</b><small>túry · chaty · navigácia</small></div>
+    </div>
+    <div class="hactions">
+      <button class="wxchip" id="wxChip"><span class="tv">–°</span><small id="wxChipLoc">poloha…</small></button>
+    </div>
+  </div></div>
+</header>
+
+<div class="wrap"><div class="tabwrap" id="tabwrap">
+
+  <!-- TÚRY -->
+  <section class="tab on" id="tab-tours">
+    <div class="tools">
+      <div class="searchbox"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#5a7085" stroke-width="1.6"/><path d="M11 11 L14 14" stroke="#5a7085" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Hľadať miesto, chatu, dolinu…" autocomplete="off"></div>
+      <button class="filterbtn" id="openFilter"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4H14 M4 8H12 M6 12H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Filtre<span class="fbadge" id="fbadge">0</span></button>
+    </div>
+    <div class="offline-banner" id="offlineBanner">Si offline — zobrazuje sa uložený obsah.</div>
+    <div class="count" id="count"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- VLASTNÁ TRASA -->
+  <section class="tab" id="tab-custom">
+    <div class="custstage">
+      <div class="custmap" id="custMap"><div class="maphint" id="mapHint">Ťukni na mapu pre pridanie bodu</div></div>
+      <div class="custsheet" id="custSheet">
+        <div class="csgrabwrap" id="csGrabWrap"><div class="csgrab"></div></div>
+        <div class="csrow">
+          <button class="csTempo" id="csTempo">Tempo · <b id="csTempoVal">Bežné</b></button>
+          <div class="csOkruh"><span>Okruh</span><div class="switch" id="okruhSwitch"></div></div>
+        </div>
+        <div class="tempopop" id="tempoPop"><button data-p="1.3">Pomalé</button><button data-p="1" class="on">Bežné</button><button data-p="0.82">Rýchle</button></div>
+        <div class="cschain" id="custPts"></div>
+        <div class="addmenu" id="addMenu">
+          <button data-src="gps"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.4" fill="currentColor"/><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Moja poloha</button>
+          <button data-src="map"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9" r="2.4" fill="currentColor"/></svg>Bod na mape</button>
+          <button data-src="search"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5 L21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Vyhľadať</button>
+        </div>
+        <div class="addsearch" id="addSearch">
+          <div class="wxsearch" style="margin:0"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#5a7085" stroke-width="1.6"/><path d="M11 11 L14 14" stroke="#5a7085" stroke-width="1.6" stroke-linecap="round"/></svg><input id="custQ" placeholder="Napíš názov (chata, pleso, štít, dolina…)" autocomplete="off"></div>
+          <div class="suggest" id="custSuggest"></div>
+        </div>
+        <div class="csbtns"><button class="pri" id="custCalc" disabled>Vypočítať trasu</button><button id="custClear">Vymazať</button></div>
+        <div id="custResult"></div>
+        <div class="cscredit">Mapa © OpenTopoMap · © OpenStreetMap prispievatelia</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- POČASIE -->
+  <section class="tab" id="tab-weather">
+    <div class="pagetitle">Počasie</div>
+    <div class="pagesub">Aktuálne počasie kdekoľvek — vyhľadaj miesto alebo vyber stanicu.</div>
+    <div class="wxsearch"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#5a7085" stroke-width="1.6"/><path d="M11 11 L14 14" stroke="#5a7085" stroke-width="1.6" stroke-linecap="round"/></svg><input id="wxSearch" placeholder="Hľadať mesto/miesto…" autocomplete="off"></div>
+    <div class="wxpick" id="wxPick"></div>
+    <div id="wxContent"><div class="skel" style="height:150px;margin-top:8px"></div></div>
+  </section>
+
+  <!-- VÝSTRAHY -->
+  <section class="tab" id="tab-warnings">
+    <div class="pagetitle">Výstrahy & pravidlá</div>
+    <div class="pagesub">Rizikové počasie a oficiálne zdroje. Vždy si over aktuálny stav pred túrou.</div>
+    <div id="warnContent"><div class="skel" style="height:120px"></div></div>
+  </section>
+
+</div></div>
+
+<!-- FILTER SHEET -->
+<div class="scrim" id="scrimF"></div>
+<div class="sheet" id="sheetF"><div class="grab"></div><div class="sheetscroll">
+  <div class="fttl"><h3>Filtre</h3><button id="resetF">Vynulovať</button></div>
+  <div class="flabel">Typ miesta</div><div class="chips" id="catChips"></div>
+  <div class="flabel">Náročnosť</div><div class="chips" id="diffChips"></div>
+  <div class="flabel">Maximálny čas</div><div class="timewrap"><input id="timeRange" type="range" min="1" max="12" step="1" value="12"><span class="timeval" id="timeVal">bez limitu</span></div>
+  <div class="flabel">Stav</div><div class="seg" id="statusSeg"><button data-s="all" class="on">Všetko</button><button data-s="plan">V pláne</button><button data-s="done">Prejdené</button></div>
+  <div class="flabel">Zoradiť podľa</div><div class="seg" id="sortSeg"><button data-o="name" class="on">Názov</button><button data-o="time">Čas</button><button data-o="asc">Prevýšenie</button><button data-o="diff">Náročnosť</button></div>
+  <div class="flabel">Ďalšie</div><div class="togglerow" id="hutToggle">Len s chatou na trase <div class="switch" id="hutSwitch"></div></div>
+  <div class="applybtn"><button id="applyF">Zobraziť túry</button></div>
+</div></div>
+
+<!-- DETAIL SHEET -->
+<div class="scrim" id="scrimD"></div>
+<div class="sheet" id="sheetD"><div class="grab"></div><button class="dclose" id="closeD">✕</button><div class="sheetscroll" id="detail"></div></div>
+
+<!-- NAV -->
+<div class="navov" id="navov">
+  <div class="navtop"><b id="navTitle">Navigácia</b><button class="rc" id="navRecenter" title="Vycentruj"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="4" stroke="#2b74c6" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="#2b74c6" stroke-width="2" stroke-linecap="round"/></svg></button><button class="x" id="navClose">✕</button></div>
+  <div id="navMap"></div>
+  <div class="navpanel" id="navPanel"></div>
+</div>
+
+<!-- FULLSCREEN GALLERY -->
+<div class="fsov" id="fsGallery"><button class="fsclose" id="fsGalClose">‹ Späť</button><div class="fstrack" id="fsGalTrack"></div></div>
+<!-- FULLSCREEN MAP -->
+<div class="fsov" id="fsMap"><button class="fsclose" id="fsMapClose">‹ Späť</button><div class="fsmapbox" id="fsMapBox"></div></div>
+
+<!-- BOTTOM BAR -->
+<nav class="tabbar" id="tabbar">
+  <button class="navbtn" id="navTab"><span class="liveDot"></span><svg viewBox="0 0 24 24" fill="none"><path d="M12 2 L20 20 L12 15 L4 20 Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Navigácia</button>
+  <button data-tab="custom"><svg viewBox="0 0 24 24" fill="none"><path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" stroke="currentColor" stroke-width="1.8"/><path d="M12 4v4M10 6h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Vlastná</button>
+  <button data-tab="tours" class="on"><svg viewBox="0 0 24 24" fill="none"><path d="M3 19 L9 6 L13 13 L16 8 L21 19 Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>Túry</button>
+  <button data-tab="weather"><svg viewBox="0 0 24 24" fill="none"><circle cx="8" cy="9" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M9 17h8a3.2 3.2 0 0 0 .2-6.4A4.4 4.4 0 0 0 9.5 9.6" stroke="currentColor" stroke-width="1.8"/></svg>Počasie</button>
+  <button data-tab="warnings"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3 L22 20 H2 Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9v5M12 17v.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Výstrahy</button>
+</nav>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>window.MAPYCZ_KEY="lndRMfoassZ1zf9UzsRx2IYv9ve1hca59ysNKnTixhk";</script>
+<script>
+const CAT={chata:"Chaty",stit:"Štíty",pleso:"Plesá & doliny",vodopad:"Vodopády & jaskyne",sedlo:"Sedlá & traverzy"};
+const DIFF={easy:"Ľahká",medium:"Stredná",hard:"Náročná",expert:"Veľmi náročná"};
+const DCOL={easy:"#2f9e5c",medium:"#cf941c",hard:"#db6a3a",expert:"#8a44b0"};
+const TYPE={start:"štart",chata:"chata",vrchol:"vrchol",sedlo:"sedlo",pleso:"pleso",vodopad:"vodopád / jaskyňa",point:"medzizastávka"};
+const ACCESS={"Štrbské pleso":"TEŽ električka (konečná)","Hrebienok":"pozemná lanovka zo St. Smokovca","Starý Smokovec":"TEŽ električka","Tatranská Lomnica":"TEŽ električka","Tatranská Polianka":"TEŽ električka","Vyšné Hágy":"TEŽ električka","Tatranské Matliare":"bus/auto z T. Lomnice","Tri studničky":"bus zo Štrbského Plesa","Tatranská Kotlina":"bus (Poprad – Ždiar)","Tatranská Javorina":"bus z T. Lomnice","Lysá Poľana":"bus (hraničný prechod)","Skalnaté pleso":"lanovka z T. Lomnice","Sliezsky dom":"pešo/lanovka z T. Polianky","Téryho chata":"nadväzuje z Téryho chaty"};
+function accessOf(t){const s=t.wp[0].n;for(const k in ACCESS)if(s.indexOf(k)>-1)return ACCESS[k];return null;}
+// TEŽ/OŽ stanice ktoré fungujú ako východisko (na plánovanie návratu)
+const STATION={"Štrbské pleso":{n:"Štrbské Pleso",tez:true},"Starý Smokovec":{n:"Starý Smokovec",tez:true},"Tatranská Lomnica":{n:"Tatranská Lomnica",tez:true},"Tatranská Polianka":{n:"Tatranská Polianka",tez:true},"Vyšné Hágy":{n:"Vyšné Hágy",tez:true},"Hrebienok":{n:"Starý Smokovec (+ lanovka)",tez:true},"Tatranské Matliare":{n:"Tatranská Lomnica (+ bus)",tez:false},"Skalnaté pleso":{n:"Tatranská Lomnica (+ lanovka)",tez:false},"Sliezsky dom":{n:"Tatranská Polianka",tez:true}};
+function stationOf(t){const s=t.wp[0].n;for(const k in STATION)if(s.indexOf(k)>-1)return STATION[k];return null;}
+const WXLOC=[["Štrbské Pleso",49.1215,20.0615],["Starý Smokovec",49.138,20.222],["Tatranská Lomnica",49.166,20.281],["Vyšné Hágy",49.116,20.115],["Tatranská Polianka",49.121,20.183],["Hrebienok",49.1565,20.2265],["Lomnický štít",49.195,20.213]];
+
+const T=[
+ {id:"zamkovskeho",n:"Zamkovského chata",area:"Malá Studená dolina",cat:"chata",diff:"easy",time:2,dist:4.6,asc:240,maxE:1475,blaze:["green"],season:"Celoročne",huts:[{n:"Zamkovského chata",e:1475,d:"celoročne · guláš, nocľah"}],desc:"Najkratší chatový výlet z Hrebienka lesom k útulnej chate na polceste k Téryho chate.",wp:[{n:"Hrebienok",e:1285,km:0,la:49.1565,ln:20.2265,t:"start"},{n:"Studenovodské vodopády",e:1340,km:1.2,la:49.163,ln:20.223,t:"vodopad"},{n:"Zamkovského chata",e:1475,km:2.3,la:49.171,ln:20.222,t:"chata"}]},
+ {id:"teryho",n:"Téryho chata",area:"Malá Studená dolina",cat:"chata",diff:"medium",time:4.5,dist:9,asc:760,maxE:2015,blaze:["green"],season:"Celoročne (v zime tyčové značenie)",huts:[{n:"Zamkovského chata",e:1475,d:"na trase"},{n:"Téryho chata",e:2015,d:"najvyššia celoročná · Päť Spišských plies"}],desc:"Najvyššie položená celoročne otvorená chata na Slovensku uprostred Piatich Spišských plies.",wp:[{n:"Hrebienok",e:1285,km:0,la:49.1565,ln:20.2265,t:"start"},{n:"Zamkovského chata",e:1475,km:2.3,la:49.171,ln:20.222,t:"chata"},{n:"Obrovský vodopád",e:1330,km:3,la:49.174,ln:20.220,t:"vodopad"},{n:"Téryho chata",e:2015,km:4.5,la:49.184,ln:20.213,t:"chata"}]},
+ {id:"zbojnicka",n:"Zbojnícka chata",area:"Veľká Studená dolina",cat:"chata",diff:"medium",time:4.5,dist:9.5,asc:700,maxE:1960,blaze:["green","blue"],season:"~pol jún – pol október",huts:[{n:"Zbojnícka chata",e:1960,d:"sezónne · divoká Veľká Studená dolina"}],desc:"Fotogenická dolina plná plies a skalných stien. Nadväzuje na sedlá Priečne a Poľský hrebeň.",wp:[{n:"Hrebienok",e:1285,km:0,la:49.1565,ln:20.2265,t:"start"},{n:"Rázcestie Studená",e:1420,km:2,la:49.166,ln:20.218,t:"point"},{n:"Zbojnícka chata",e:1960,km:4.8,la:49.185,ln:20.198,t:"chata"}]},
+ {id:"zelene",n:"Zelené pleso — Brnčalova chata",area:"Dolina Zeleného plesa",cat:"chata",diff:"medium",time:5,dist:11,asc:700,maxE:1551,blaze:["green","yellow"],season:"Celoročne",huts:[{n:"Chata pri Zelenom plese",e:1551,d:"celoročne · pod stenou Lomnického štítu"}],desc:"Klasika pod stenou Lomnického a Kežmarského štítu — jedno z najfotogenickejších plies.",wp:[{n:"Tatranské Matliare",e:885,km:0,la:49.176,ln:20.281,t:"start"},{n:"Biela voda",e:1075,km:3,la:49.185,ln:20.263,t:"point"},{n:"Zelené pleso",e:1545,km:5.5,la:49.200,ln:20.242,t:"pleso"},{n:"Chata pri Zelenom plese",e:1551,km:5.6,la:49.199,ln:20.243,t:"chata"}]},
+ {id:"solisko",n:"Chata pod Soliskom",area:"Solisko",cat:"chata",diff:"easy",time:3,dist:6,asc:490,maxE:1840,blaze:["blue"],season:"Celoročne · aj lanovka zo Štrbského plesa",huts:[{n:"Chata pod Soliskom",e:1840,d:"najmladšia vysokohorská chata · panoráma"}],desc:"Rovnomerné stúpanie nad Štrbské pleso; kto nechce šliapať, vyvezie ho sedačka za ~7 min.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Chata pod Soliskom",e:1840,km:3,la:49.170,ln:20.052,t:"chata"}]},
+ {id:"popradske",n:"Popradské pleso",area:"Mengusovská dolina",cat:"chata",diff:"easy",time:2.5,dist:6.5,asc:150,maxE:1494,blaze:["red","green"],season:"Celoročne",huts:[{n:"Chata pri Popradskom plese",e:1494,d:"horský hotel · celoročne"}],desc:"Pohodová prechádzka k jazeru zovretému štítmi, s chatou na brehu.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Popradské pleso",e:1494,km:3.3,la:49.155,ln:20.077,t:"chata"}]},
+ {id:"sliezsky",n:"Sliezsky dom — Velické pleso",area:"Velická dolina",cat:"chata",diff:"medium",time:4,dist:8,asc:660,maxE:1670,blaze:["green"],season:"Celoročne · dostupný aj autom",huts:[{n:"Sliezsky dom",e:1670,d:"najvyššie položený hotel na Slovensku · pod Gerlachom"}],desc:"Velickou dolinou priamo pod steny Gerlachovského štítu, na breh Velického plesa.",wp:[{n:"Tatranská Polianka",e:1010,km:0,la:49.121,ln:20.183,t:"start"},{n:"Velický vodopád",e:1450,km:3,la:49.150,ln:20.150,t:"vodopad"},{n:"Sliezsky dom / Velické pleso",e:1670,km:4,la:49.161,ln:20.147,t:"chata"}]},
+ {id:"rainerova",n:"Rainerova a Bilíkova chata",area:"Hrebienok",cat:"chata",diff:"easy",time:1,dist:2,asc:40,maxE:1300,blaze:["green"],season:"Celoročne",huts:[{n:"Rainerova chata",e:1300,d:"najstaršia a najmenšia chata Tatier"},{n:"Bilíkova chata",e:1255,d:"pri Hrebienku"}],desc:"Najkratší chatový výlet — pár minút od Hrebienka, so Studenovodskými vodopádmi.",wp:[{n:"Hrebienok",e:1285,km:0,la:49.1565,ln:20.2265,t:"start"},{n:"Bilíkova chata",e:1255,km:0.3,la:49.154,ln:20.225,t:"chata"},{n:"Rainerova chata",e:1300,km:1,la:49.160,ln:20.226,t:"chata"}]},
+ {id:"skalnate",n:"Skalnaté pleso",area:"Skalnatá dolina",cat:"chata",diff:"medium",time:4.5,dist:9,asc:890,maxE:1751,blaze:["green"],season:"Celoročne · aj lanovka z T. Lomnice",huts:[{n:"Skalnatá chata",e:1751,d:"pod lanovkou na Lomnický štít"}],desc:"Výstup k plesu pod stenou Lomnického štítu a nástupom lanoviek; hore aj lanovkou.",wp:[{n:"Tatranská Lomnica",e:850,km:0,la:49.166,ln:20.281,t:"start"},{n:"Štart",e:1173,km:2,la:49.175,ln:20.263,t:"point"},{n:"Skalnaté pleso",e:1751,km:4.5,la:49.190,ln:20.238,t:"pleso"}]},
+ {id:"podrysmi",n:"Chata pod Rysmi",area:"Mengusovská dolina",cat:"chata",diff:"hard",time:6,dist:12,asc:930,maxE:2250,blaze:["red"],season:"Len letná sezóna · reťaze",huts:[{n:"Chata pri Popradskom plese",e:1494,d:"na trase"},{n:"Chata pod Rysmi",e:2250,d:"najvyššie položená chata v Tatrách"}],desc:"Najvyššie položená chata v Tatrách; strmý istený záver nad Žabími plesami.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Popradské pleso",e:1494,km:3.3,la:49.155,ln:20.077,t:"chata"},{n:"Žabie plesá",e:1900,km:5,la:49.168,ln:20.085,t:"pleso"},{n:"Chata pod Rysmi",e:2250,km:6,la:49.176,ln:20.088,t:"chata"}]},
+ {id:"plesnivec",n:"Chata Plesnivec",area:"Belianske Tatry",cat:"chata",diff:"medium",time:4,dist:8,asc:530,maxE:1290,blaze:["green"],season:"Len letná sezóna (1. 6. – 31. 10.)",huts:[{n:"Chata Plesnivec",e:1290,d:"jediná chata Belianskych Tatier · pod Bujačím vrchom"}],desc:"Jediná chata v prísne chránených Belianskych Tatrách, výstup z Tatranskej Kotliny.",wp:[{n:"Tatranská Kotlina",e:760,km:0,la:49.235,ln:20.303,t:"start"},{n:"Chata Plesnivec",e:1290,km:4,la:49.223,ln:20.301,t:"chata"}]},
+ {id:"rysy",n:"Rysy (2501 m)",area:"Mengusovská dolina",cat:"stit",diff:"hard",time:8,dist:13,asc:1155,maxE:2501,blaze:["red","blue"],season:"Len letná sezóna · reťaze",huts:[{n:"Chata pri Popradskom plese",e:1494,d:"na trase"},{n:"Chata pod Rysmi",e:2250,d:"posledná pred vrcholom"}],desc:"Najvyšší bod dostupný po značke bez horského vodcu, na hranici s Poľskom.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Popradské pleso",e:1494,km:3.3,la:49.155,ln:20.077,t:"chata"},{n:"Chata pod Rysmi",e:2250,km:6,la:49.176,ln:20.088,t:"chata"},{n:"Rysy",e:2501,km:6.9,la:49.179,ln:20.088,t:"vrchol"}]},
+ {id:"krivan",n:"Kriváň (2494 m)",area:"Kriváň",cat:"stit",diff:"hard",time:8,dist:15,asc:1350,maxE:2494,blaze:["blue","red"],season:"Len letná sezóna",huts:[],desc:"Národný symbol Slovenska so zahnutým vrcholom; dlhý výstup od Troch studničiek.",wp:[{n:"Tri studničky",e:1150,km:0,la:49.130,ln:20.020,t:"start"},{n:"Pod Grúnikom",e:1550,km:3.5,la:49.150,ln:20.010,t:"point"},{n:"Daxov plac",e:1900,km:6,la:49.158,ln:20.004,t:"point"},{n:"Kriváň",e:2494,km:8,la:49.163,ln:19.999,t:"vrchol"}]},
+ {id:"slavkovsky",n:"Slavkovský štít (2452 m)",area:"Slavkovská dolina",cat:"stit",diff:"hard",time:8,dist:15,asc:1450,maxE:2452,blaze:["blue"],season:"Len letná sezóna",huts:[],desc:"Vyhliadkový obor nad Starým Smokovcom s panorámou na Gerlach; technicky nenáročný.",wp:[{n:"Starý Smokovec",e:1010,km:0,la:49.138,ln:20.222,t:"start"},{n:"Rázc. nad Hrebienkom",e:1350,km:2,la:49.150,ln:20.210,t:"point"},{n:"Slavkovská vyhliadka",e:2000,km:5.5,la:49.165,ln:20.190,t:"point"},{n:"Slavkovský štít",e:2452,km:7.5,la:49.171,ln:20.183,t:"vrchol"}]},
+ {id:"vychodna",n:"Východná Vysoká (2429 m)",area:"Velická dolina",cat:"stit",diff:"hard",time:7,dist:13,asc:1100,maxE:2429,blaze:["green","yellow"],season:"Len letná sezóna",huts:[{n:"Sliezsky dom",e:1670,d:"na trase"}],desc:"Najcentrálnejšie položený značkovaný štít s výhľadom priamo na Gerlach.",wp:[{n:"Tatranská Polianka",e:1010,km:0,la:49.121,ln:20.183,t:"start"},{n:"Sliezsky dom",e:1670,km:4,la:49.161,ln:20.147,t:"chata"},{n:"Poľský hrebeň",e:2200,km:6,la:49.170,ln:20.160,t:"sedlo"},{n:"Východná Vysoká",e:2429,km:6.8,la:49.170,ln:20.155,t:"vrchol"}]},
+ {id:"koprovsky",n:"Kôprovský štít (2363 m)",area:"Kôprová dolina",cat:"stit",diff:"hard",time:9,dist:22,asc:1050,maxE:2363,blaze:["green","blue"],season:"Len letná sezóna",huts:[],desc:"Dlhý, odľahlý výstup tichou Kôprovou dolinou; podľa mnohých najkrajší výhľad v Tatrách.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Kôprovský most",e:1300,km:5,la:49.150,ln:20.020,t:"point"},{n:"Temnosmrečinské pl.",e:1677,km:8.5,la:49.180,ln:20.040,t:"pleso"},{n:"Kôprovský štít",e:2363,km:11,la:49.190,ln:20.045,t:"vrchol"}]},
+ {id:"jahnaci",n:"Jahňací štít (2229 m)",area:"Dolina Zeleného plesa",cat:"stit",diff:"hard",time:7,dist:14,asc:1000,maxE:2229,blaze:["yellow","green"],season:"Len letná sezóna",huts:[{n:"Chata pri Zelenom plese",e:1551,d:"na trase"}],desc:"Najsevernejší značkou dostupný štít; tichšia alternatíva s výhľadom na Belianske Tatry.",wp:[{n:"Tatranské Matliare",e:885,km:0,la:49.176,ln:20.281,t:"start"},{n:"Chata pri Zelenom plese",e:1551,km:5.5,la:49.199,ln:20.243,t:"chata"},{n:"Jahňací štít",e:2229,km:7.5,la:49.208,ln:20.235,t:"vrchol"}]},
+ {id:"predne-solisko",n:"Predné Solisko (2093 m)",area:"Solisko",cat:"stit",diff:"medium",time:5,dist:9,asc:747,maxE:2093,blaze:["blue"],season:"Len letná sezóna",huts:[{n:"Chata pod Soliskom",e:1840,d:"na trase"}],desc:"Najprístupnejší dvojtisícový štít po hrebeni od Chaty pod Soliskom; dá sa skrátiť lanovkou.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Chata pod Soliskom",e:1840,km:3,la:49.170,ln:20.052,t:"chata"},{n:"Predné Solisko",e:2093,km:4.5,la:49.170,ln:20.044,t:"vrchol"}]},
+ {id:"ostrva",n:"Ostrva (1984 m)",area:"Mengusovská dolina",cat:"stit",diff:"medium",time:5,dist:10,asc:640,maxE:1984,blaze:["red","yellow"],season:"Len letná sezóna",huts:[{n:"Chata pri Popradskom plese",e:1494,d:"pod vrcholom"}],desc:"Balkón nad Popradským plesom s výborným pomerom námaha/výhľad.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Popradské pleso",e:1494,km:3.3,la:49.155,ln:20.077,t:"chata"},{n:"Ostrva",e:1984,km:4.8,la:49.150,ln:20.072,t:"vrchol"}]},
+ {id:"svistovka",n:"Veľká Svišťovka (2038 m)",area:"Dolina Zeleného plesa",cat:"stit",diff:"medium",time:5,dist:11,asc:850,maxE:2038,blaze:["red"],season:"Len letná sezóna",huts:[{n:"Chata pri Zelenom plese",e:1551,d:"pod vrcholom"}],desc:"Vyhliadkový vrchol nad Zeleným plesom s jedným z najlepších pohľadov na Lomnický štít.",wp:[{n:"Tatranská Lomnica",e:850,km:0,la:49.166,ln:20.281,t:"start"},{n:"Skalnaté pleso",e:1751,km:4.5,la:49.190,ln:20.238,t:"pleso"},{n:"Veľká Svišťovka",e:2038,km:6,la:49.205,ln:20.245,t:"vrchol"}]},
+ {id:"gerlach",n:"Gerlachovský štít (2654 m)",area:"Velická / Batizovská",cat:"stit",diff:"expert",time:10,dist:14,asc:1600,maxE:2654,blaze:[],season:"Len s horským vodcom",huts:[{n:"Sliezsky dom",e:1670,d:"časté východisko"}],desc:"Najvyšší vrch Tatier a Karpát. Nie je značkovaný — len v sprievode horského vodcu.",wp:[{n:"Sliezsky dom",e:1670,km:0,la:49.161,ln:20.147,t:"chata"},{n:"Velická próba",e:2200,km:1.5,la:49.163,ln:20.140,t:"point"},{n:"Gerlachovský štít",e:2654,km:2.5,la:49.164,ln:20.134,t:"vrchol"}]},
+ {id:"lomnicky",n:"Lomnický štít (2634 m)",area:"Skalnatá dolina",cat:"stit",diff:"medium",time:3,dist:1,asc:0,maxE:2634,blaze:[],season:"Celoročne lanovkou (rezervácia)",huts:[{n:"Skalnatá chata",e:1751,d:"pri dolnej stanici"}],desc:"Druhý najvyšší štít s vyhliadkou a observatóriom; hore visutou lanovkou zo Skalnatého plesa.",wp:[{n:"Skalnaté pleso",e:1751,km:0,la:49.190,ln:20.238,t:"pleso"},{n:"Lomnický štít",e:2634,km:0.9,la:49.195,ln:20.213,t:"vrchol"}]},
+ {id:"strbske-okruh",n:"Okruh okolo Štrbského plesa",area:"Štrbské pleso",cat:"pleso",diff:"easy",time:1,dist:2.8,asc:20,maxE:1355,blaze:["yellow"],season:"Celoročne",huts:[],desc:"Nenáročný rovinatý okruh okolo najznámejšieho tatranského plesa; ideálne s deťmi.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Východný breh",e:1350,km:1.4,la:49.120,ln:20.066,t:"pleso"},{n:"Štrbské pleso",e:1346,km:2.8,la:49.1215,ln:20.0615,t:"pleso"}]},
+ {id:"skok",n:"Vodopád Skok — Mlynická dolina",area:"Mlynická dolina",cat:"vodopad",diff:"medium",time:4,dist:9,asc:500,maxE:1800,blaze:["green"],season:"Horná časť len letná sezóna",huts:[],desc:"Najznámejší tatranský vodopád (~25 m); nad ním pokračuje Bystrá lávka.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Mlynická dolina",e:1500,km:2.5,la:49.140,ln:20.045,t:"point"},{n:"Vodopád Skok",e:1800,km:4.5,la:49.155,ln:20.040,t:"vodopad"}]},
+ {id:"studenovodske",n:"Studenovodské vodopády",area:"Hrebienok",cat:"vodopad",diff:"easy",time:1,dist:2,asc:60,maxE:1340,blaze:["green"],season:"Celoročne",huts:[{n:"Rainerova chata",e:1300,d:"pri vodopádoch"}],desc:"Kaskády Studeného potoka kúsok nad Hrebienkom — v zime ľadové sochy.",wp:[{n:"Hrebienok",e:1285,km:0,la:49.1565,ln:20.2265,t:"start"},{n:"Studenovodské vodopády",e:1340,km:1,la:49.163,ln:20.223,t:"vodopad"}]},
+ {id:"kmetov",n:"Kmeťov vodopád",area:"Kôprová / Nefcerská",cat:"vodopad",diff:"hard",time:8,dist:20,asc:600,maxE:1450,blaze:["green"],season:"Len letná sezóna",huts:[],desc:"Najvyšší vodopád na Slovensku (~80 m) v odľahlej Nefcerskej doline.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Kôprová dolina",e:1200,km:6,la:49.155,ln:20.010,t:"point"},{n:"Kmeťov vodopád",e:1450,km:10,la:49.175,ln:20.010,t:"vodopad"}]},
+ {id:"belianska",n:"Belianska jaskyňa",area:"Tatranská Kotlina",cat:"vodopad",diff:"easy",time:1.5,dist:1.5,asc:120,maxE:885,blaze:[],season:"Prehliadka so sprievodcom",huts:[],desc:"Jediná verejnosti prístupná jaskyňa v Tatrách — kvapľová výzdoba.",wp:[{n:"Tatranská Kotlina",e:760,km:0,la:49.235,ln:20.303,t:"start"},{n:"Belianska jaskyňa",e:885,km:0.9,la:49.229,ln:20.307,t:"point"}]},
+ {id:"batizovske",n:"Batizovské pleso",area:"Batizovská dolina",cat:"pleso",diff:"medium",time:5,dist:11,asc:770,maxE:1884,blaze:["red","green"],season:"Horná časť len letná sezóna",huts:[],desc:"Pleso priamo pod stenou Gerlachovského štítu na Tatranskej magistrále.",wp:[{n:"Vyšné Hágy",e:1116,km:0,la:49.116,ln:20.115,t:"start"},{n:"Magistrála",e:1450,km:3,la:49.140,ln:20.115,t:"point"},{n:"Batizovské pleso",e:1884,km:5,la:49.157,ln:20.115,t:"pleso"}]},
+ {id:"furkotska",n:"Furkotská dolina — Wahlenbergovo pleso",area:"Furkotská dolina",cat:"pleso",diff:"medium",time:5,dist:11,asc:680,maxE:2020,blaze:["yellow"],season:"Len letná sezóna",huts:[{n:"Chata pod Soliskom",e:1840,d:"pri návrate"}],desc:"Tichšia dolina s Wahlenbergovými plesami pod hrebeňom Solísk.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Furkotská dolina",e:1600,km:2.5,la:49.140,ln:20.035,t:"point"},{n:"Wahlenbergovo pleso",e:2020,km:5,la:49.155,ln:20.030,t:"pleso"}]},
+ {id:"cintorin",n:"Symbolický cintorín",area:"Mengusovská dolina",cat:"pleso",diff:"easy",time:3.5,dist:8,asc:300,maxE:1525,blaze:["red","green"],season:"Dolná časť celoročne",huts:[{n:"Chata pri Popradskom plese",e:1494,d:"tesne pod cintorínom"}],desc:"Tiché pietne miesto pod Ostrvou venované obetiam hôr.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Popradské pleso",e:1494,km:3.3,la:49.155,ln:20.077,t:"chata"},{n:"Symbolický cintorín",e:1525,km:3.8,la:49.152,ln:20.075,t:"point"}]},
+ {id:"bielovodska",n:"Bielovodská dolina",area:"Bielovodská dolina",cat:"pleso",diff:"medium",time:6,dist:18,asc:400,maxE:1350,blaze:["green"],season:"Len letná sezóna",huts:[],desc:"Najrozľahlejšia tatranská dolina od Lysej Poľany s vodopádmi a výhľadom na Gerlach.",wp:[{n:"Lysá Poľana",e:970,km:0,la:49.271,ln:20.088,t:"start"},{n:"Poľana pod Vysokou",e:1250,km:7,la:49.210,ln:20.110,t:"point"},{n:"Kačacia dolina",e:1350,km:9,la:49.195,ln:20.115,t:"point"}]},
+ {id:"priecne",n:"Priečne sedlo (traverz)",area:"Malá ↔ Veľká Studená",cat:"sedlo",diff:"expert",time:6,dist:8,asc:900,maxE:2352,blaze:["blue"],season:"Len letná sezóna · jednosmerné · reťaze",huts:[{n:"Téryho chata",e:2015,d:"začiatok"},{n:"Zbojnícka chata",e:1960,d:"cieľ"}],desc:"Najstrmšie istené sedlo Tatier; prechádza sa len hore z Malej Studenej.",wp:[{n:"Téryho chata",e:2015,km:0,la:49.184,ln:20.213,t:"chata"},{n:"Priečne sedlo",e:2352,km:1.5,la:49.185,ln:20.205,t:"sedlo"},{n:"Zbojnícka chata",e:1960,km:3,la:49.185,ln:20.198,t:"chata"}]},
+ {id:"bystra",n:"Bystrá lávka (traverz)",area:"Mlynická ↔ Furkotská",cat:"sedlo",diff:"expert",time:7,dist:12,asc:1050,maxE:2314,blaze:["green","yellow"],season:"Len letná sezóna · reťaze",huts:[{n:"Chata pod Soliskom",e:1840,d:"pri návrate"}],desc:"Istené sedlo ponad vodopád Skok spájajúce Mlynickú a Furkotskú dolinu.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Vodopád Skok",e:1800,km:4.5,la:49.155,ln:20.040,t:"vodopad"},{n:"Bystrá lávka",e:2314,km:6.5,la:49.160,ln:20.048,t:"sedlo"},{n:"Chata pod Soliskom",e:1840,km:9.5,la:49.170,ln:20.052,t:"chata"}]},
+ {id:"sedielko",n:"Sedielko (2376 m)",area:"Malá Studená ↔ Javorová",cat:"sedlo",diff:"hard",time:8,dist:16,asc:1090,maxE:2376,blaze:["green"],season:"Len letná sezóna",huts:[{n:"Téryho chata",e:2015,d:"pod sedlom"}],desc:"Najvyššie položené turisticky značené sedlo Tatier, prechod do Javorovej doliny.",wp:[{n:"Hrebienok",e:1285,km:0,la:49.1565,ln:20.2265,t:"start"},{n:"Téryho chata",e:2015,km:4.5,la:49.184,ln:20.213,t:"chata"},{n:"Sedielko",e:2376,km:6.5,la:49.190,ln:20.208,t:"sedlo"},{n:"Javorová dolina",e:1350,km:12,la:49.210,ln:20.180,t:"point"}]},
+ {id:"polsky",n:"Poľský hrebeň (2200 m)",area:"Velická ↔ Bielovodská",cat:"sedlo",diff:"hard",time:8,dist:14,asc:1200,maxE:2200,blaze:["green"],season:"Len letná sezóna",huts:[{n:"Sliezsky dom",e:1670,d:"na trase"}],desc:"Vysoké sedlo medzi Velickou a Bielovodskou dolinou s výhľadom na Gerlach.",wp:[{n:"Tatranská Polianka",e:1010,km:0,la:49.121,ln:20.183,t:"start"},{n:"Sliezsky dom",e:1670,km:4,la:49.161,ln:20.147,t:"chata"},{n:"Poľský hrebeň",e:2200,km:6,la:49.170,ln:20.160,t:"sedlo"}]},
+ {id:"kopske",n:"Kopské sedlo (1749 m)",area:"Belianske Tatry",cat:"sedlo",diff:"medium",time:6,dist:14,asc:800,maxE:1749,blaze:["blue","red"],season:"Len letná sezóna",huts:[{n:"Chata pri Zelenom plese",e:1551,d:"variant trasy"}],desc:"„Bod dotyku“ Vysokých a Belianskych Tatier, prístupný z Javoriny aj Ždiaru.",wp:[{n:"Tatranská Javorina",e:1000,km:0,la:49.267,ln:20.145,t:"start"},{n:"Rázc. pod Muráňom",e:1300,km:3,la:49.240,ln:20.175,t:"point"},{n:"Kopské sedlo",e:1749,km:6,la:49.213,ln:20.230,t:"sedlo"}]},
+ {id:"magistrala",n:"Tatranská magistrála",area:"celý hrebeň",cat:"sedlo",diff:"hard",time:14,dist:46,asc:2000,maxE:2015,blaze:["red"],season:"Po úsekoch · vysoké časti letná sezóna",huts:[{n:"viaceré chaty po trase",e:0,d:"Popradské, Sliezsky, Zamkovského…"}],desc:"Najznámejšia diaľková trasa Tatrami (~46 km); delí sa na denné úseky medzi chatami.",wp:[{n:"Štrbské pleso",e:1346,km:0,la:49.1215,ln:20.0615,t:"start"},{n:"Sliezsky dom",e:1670,km:14,la:49.161,ln:20.147,t:"chata"},{n:"Hrebienok",e:1285,km:26,la:49.1565,ln:20.2265,t:"point"},{n:"Skalnaté pleso",e:1751,km:34,la:49.190,ln:20.238,t:"pleso"},{n:"Tatranská Lomnica",e:850,km:46,la:49.166,ln:20.281,t:"point"}]}
+];
+
+/* ===== STORE ===== */
+const store=(()=>{let m={done:{},plan:{},custom:[]};try{const r=localStorage.getItem("tatry3");if(r)m=Object.assign({done:{},plan:{},custom:[]},JSON.parse(r));}catch(e){}
+  const s=()=>{try{localStorage.setItem("tatry3",JSON.stringify(m));}catch(e){}};
+  return{isDone:i=>!!m.done[i],isPlan:i=>!!m.plan[i],toggleDone:i=>{m.done[i]?delete m.done[i]:(m.done[i]=1,delete m.plan[i]);s();},togglePlan:i=>{m.plan[i]?delete m.plan[i]:(m.plan[i]=1,delete m.done[i]);s();}};})();
+const F={q:"",cats:new Set(),diffs:new Set(),maxTime:12,huts:false,status:"all",sort:"name"};
+let wxLocIdx=0;let myPos=null;
+
+/* ===== HELPERS ===== */
+const BL={red:"#e03b2f",blue:"#2f6fd9",green:"#33a24d",yellow:"#e0b90f"};
+function pt(t){return {chata:"#2b74c6",vrchol:"#152a3e",sedlo:"#cf941c",pleso:"#2f7cc0",vodopad:"#2f7cc0",start:"#2b74c6",point:"#93a6b8"}[t]||"#93a6b8";}
+const HUT=`<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 2 L14 7 V14 H2 V7 Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M6 14 V10 H10 V14" stroke="currentColor" stroke-width="1.4"/></svg>`;
+function wpIcon(t){if(t==="chata")return HUT;if(t==="vrchol")return `<svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 13 L7 4 L10 9 L13 13 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`;if(t==="pleso")return `<svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 9 Q5 6 8 9 T14 9 M2 12 Q5 9 8 12 T14 12" stroke="currentColor" stroke-width="1.4" fill="none"/></svg>`;if(t==="vodopad")return `<svg width="14" height="14" viewBox="0 0 16 16"><path d="M5 2V14 M8 2V14 M11 2V14" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>`;if(t==="sedlo")return `<svg width="14" height="14" viewBox="0 0 16 16"><path d="M2 4 L6 11 L10 11 L14 4" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"/></svg>`;if(t==="start")return `<svg width="12" height="12" viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></svg>`;return `<svg width="9" height="9" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/></svg>`;}
+function haversine(a,b,c,d){const R=6371000,r=Math.PI/180;const dLa=(c-a)*r,dLn=(d-b)*r;const s=Math.sin(dLa/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dLn/2)**2;return 2*R*Math.asin(Math.sqrt(s));}
+function fmtKm(m){return m>=1000?(m/1000).toFixed(m<10000?1:0)+" km":Math.round(m)+" m";}
+function naismithMin(distM,ascM){return (distM/1000/4.5 + Math.max(0,ascM)/600)*60;}
+function fmtDur(min){if(!isFinite(min)||min<0)min=0;const h=Math.floor(min/60),m=Math.round(min%60);return h?`${h}h ${m}m`:`${m}m`;}
+function fmtClock(mins){mins=((Math.round(mins)%1440)+1440)%1440;const h=Math.floor(mins/60),m=mins%60;return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");}
+function parseClock(s){const [h,m]=s.split(":").map(Number);return h*60+m;}
+function cumDist(coords){const cum=[0];for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+haversine(coords[i-1][0],coords[i-1][1],coords[i][0],coords[i][1]));return cum;}
+function ascentOf(coords){let a=0;for(let i=1;i<coords.length;i++){const d=coords[i][2]-coords[i-1][2];if(d>0)a+=d;}return a;}
+function downsample(c,max){if(c.length<=max)return c;const s=c.length/max,o=[];for(let i=0;i<max;i++)o.push(c[Math.floor(i*s)]);o.push(c[c.length-1]);return o;}
+function densifyLL(pts,target){const seg=[];let tot=0;for(let i=1;i<pts.length;i++){const dd=haversine(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]);seg.push(dd);tot+=dd;}const out=[[pts[0][0],pts[0][1]]];for(let i=1;i<pts.length;i++){const n=Math.max(1,Math.round(target*(seg[i-1]/(tot||1))));for(let j=1;j<=n;j++){const f=j/n;out.push([pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f]);}}return out;}
+function elevAt(coords,cum,along){if(along<=0)return coords[0][2];const tot=cum[cum.length-1];if(along>=tot)return coords[coords.length-1][2];for(let i=1;i<coords.length;i++){if(cum[i]>=along){const f=(along-cum[i-1])/((cum[i]-cum[i-1])||1);return coords[i-1][2]+(coords[i][2]-coords[i-1][2])*f;}}return coords[coords.length-1][2];}
+
+function profileSVG(coords,cum,w,h,opts){
+  opts=opts||{};const mini=opts.mini;
+  const pad=mini?{l:2,r:2,t:5,b:4}:{l:6,r:6,t:14,b:16};const iw=w-pad.l-pad.r,ih=h-pad.t-pad.b;
+  const el=coords.map(c=>c[2]);const eN=Math.min(...el),eX=Math.max(...el),eR=(eX-eN)||1;const total=cum[cum.length-1]||1;
+  const X=d=>pad.l+(d/total)*iw,Y=e=>pad.t+ih-((e-eN)/eR)*ih;
+  let line="";coords.forEach((c,i)=>{line+=(i?"L":"M")+X(cum[i]).toFixed(1)+" "+Y(c[2]).toFixed(1)+" ";});
+  const area=line+`L${X(total).toFixed(1)} ${(pad.t+ih).toFixed(1)} L${pad.l} ${(pad.t+ih).toFixed(1)} Z`;
+  const g="g"+Math.random().toString(36).slice(2,7);
+  let mark="";
+  if(opts.marker!=null){const along=opts.marker*total;const mx=X(along),my=Y(elevAt(coords,cum,along));mark=`<line x1="${mx.toFixed(1)}" y1="${pad.t}" x2="${mx.toFixed(1)}" y2="${(pad.t+ih).toFixed(1)}" stroke="#e03b2f" stroke-width="1.5" opacity=".5"/><circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${mini?3:4.5}" fill="#e03b2f" stroke="#fff" stroke-width="1.6"/>`;}
+  const lab=mini?"":`<text x="${pad.l}" y="11" fill="#93a6b8" font-size="9" font-family="Space Grotesk,monospace">${Math.round(eX)} m</text><text x="${pad.l}" y="${h-3}" fill="#93a6b8" font-size="9" font-family="Space Grotesk,monospace">${Math.round(eN)} m</text><text x="${w-pad.r}" y="${h-3}" fill="#93a6b8" font-size="9" font-family="Space Grotesk,monospace" text-anchor="end">${(total/1000).toFixed(1)} km</text>`;
+  let grid="";
+  if(!mini&&(eX-eN)>60){const step=(eX-eN)>1400?200:100;for(let e=Math.ceil(eN/step)*step;e<eX;e+=step){const gy=Y(e).toFixed(1);grid+=`<line x1="${pad.l}" y1="${gy}" x2="${w-pad.r}" y2="${gy}" stroke="#cddbe8" stroke-width="1" stroke-dasharray="2 4" opacity=".7"/><text x="${w-pad.r}" y="${(+gy-2).toFixed(1)}" fill="#b3c3d2" font-size="8" font-family="Space Grotesk,monospace" text-anchor="end">${e}</text>`;}}
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b74c6" stop-opacity=".22"/><stop offset="1" stop-color="#2b74c6" stop-opacity="0"/></linearGradient></defs>${grid}<path d="${area}" fill="url(#${g})"/><path d="${line}" fill="none" stroke="#2b74c6" stroke-width="${mini?1.6:2}" stroke-linejoin="round"/>${mark}${lab}</svg>`;
+}
+
+/* ===== GEOCODING (Photon / OpenStreetMap) ===== */
+const TBBOX={minLon:19.80,minLat:49.05,maxLon:20.55,maxLat:49.32,cLat:49.17,cLon:20.13};
+function inTatra(la,ln){return la>=TBBOX.minLat&&la<=TBBOX.maxLat&&ln>=TBBOX.minLon&&ln<=TBBOX.maxLon;}
+function normKey(s){return "geo_"+s.toLowerCase().replace(/\(.*?\)/g,"").replace(/[^a-z0-9áäčďéíĺľňóôŕšťúýž ]/gi,"").trim().replace(/\s+/g,"_");}
+async function photonSearch(q,opt){opt=opt||{};
+  const bbox=opt.tatra?`&bbox=${TBBOX.minLon},${TBBOX.minLat},${TBBOX.maxLon},${TBBOX.maxLat}`:"";
+  const url=`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=${opt.limit||6}&lat=${TBBOX.cLat}&lon=${TBBOX.cLon}${bbox}`;
+  const r=await fetch(url);if(!r.ok)throw 0;const d=await r.json();
+  return (d.features||[]).filter(f=>f.geometry&&f.geometry.type==="Point").map(f=>{const c=f.geometry.coordinates,p=f.properties||{};
+    const parts=[p.name,p.city||p.district||p.county,p.state,p.country].filter(Boolean);
+    return {la:c[1],ln:c[0],name:p.name||q,label:[...new Set(parts)].join(", "),type:p.osm_value||p.type||""};});
+}
+const KINDPREF={vrchol:["peak"],pleso:["water","lake","pond"],chata:["alpine_hut","wilderness_hut","guest_house","hostel","chalet"],sedlo:["saddle","mountain_pass","col","gap"],vodopad:["waterfall"]};
+async function geocodePlace(name,near,kind){
+  const key=normKey(name);
+  try{const c=localStorage.getItem(key);if(c){const v=JSON.parse(c);return v&&v.la?v:null;}}catch(e){}
+  if(!navigator.onLine)return null;
+  try{let res=await photonSearch(name+" Vysoké Tatry",{tatra:true,limit:6});
+    const cand=res.filter(r=>inTatra(r.la,r.ln)&&(!near||haversine(near.la,near.ln,r.la,r.ln)<=9000));
+    let best=null;const pref=KINDPREF[kind];
+    if(pref)best=cand.find(r=>pref.indexOf(r.type)>-1);
+    if(!best)best=cand[0];
+    if(!best){const res2=await photonSearch(name,{tatra:true,limit:6});const c2=res2.filter(r=>inTatra(r.la,r.ln)&&(!near||haversine(near.la,near.ln,r.la,r.ln)<=9000));best=(pref&&c2.find(r=>pref.indexOf(r.type)>-1))||c2[0];}
+    const out=best?{la:best.la,ln:best.ln,name:best.name}:null;
+    try{localStorage.setItem(key,JSON.stringify(out||{miss:1}));}catch(e){}
+    return out;
+  }catch(e){return null;}
+}
+async function reverseName(la,ln){try{const r=await fetch(`https://photon.komoot.io/reverse/?lat=${la}&lon=${ln}&limit=1`);if(!r.ok)throw 0;const d=await r.json();const p=d.features&&d.features[0]&&d.features[0].properties;const c=d.features&&d.features[0]&&d.features[0].geometry.coordinates;if(p&&p.name&&c&&haversine(la,ln,c[1],c[0])<700)return p.name;}catch(e){}return null;}
+
+/* ===== ROUTING ===== */
+const routeMem={};
+function fallbackRoute(t){const coords=t.wp.map(p=>[p.la,p.ln,p.e]);return{coords,cum:cumDist(coords),distM:t.dist*1000,ascM:t.asc,source:"approx"};}
+// vyber a spresni len kľúčové pomenované body (stanica, chata, pleso, štít, sedlo, vodopád) — tie majú presné súradnice v OSM
+async function anchorsFor(t){
+  const named=t.wp.filter((w,i)=>i===0||i===t.wp.length-1||["chata","pleso","vrchol","sedlo","vodopad"].indexOf(w.t)>-1);
+  if(!navigator.onLine)return named.map(w=>[w.la,w.ln]);
+  const out=[];let fixed=0;
+  for(const w of named){let ll=[w.la,w.ln];try{const g=await geocodePlace(w.n,{la:w.la,ln:w.ln},w.t);if(g){ll=[g.la,g.ln];fixed++;}}catch(e){}out.push(ll);}
+  out._fixed=fixed;return out;
+}
+async function fetchElev(pts){const lat=pts.map(p=>p[0].toFixed(5)).join(","),lon=pts.map(p=>p[1].toFixed(5)).join(",");const r=await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);if(!r.ok)throw 0;const d=await r.json();return d.elevation;}
+async function brouter(llPts){
+  const ll=llPts.map(p=>p[1].toFixed(5)+","+p[0].toFixed(5)).join("|");
+  for(const prof of ["hiking-mountain","hiking-beta","trekking"]){
+    try{const res=await fetch(`https://brouter.de/brouter?lonlats=${ll}&profile=${prof}&alternativeidx=0&format=geojson`);
+      if(res.ok){const gj=await res.json();const c=gj.features&&gj.features[0]&&gj.features[0].geometry.coordinates;if(c&&c.length>=3)return downsample(c.map(x=>[x[1],x[0],x[2]||0]),260);}}catch(e){}
+  }
+  return null;
+}
+async function loadRoute(t){
+  if(routeMem[t.id])return routeMem[t.id];
+  try{const c=localStorage.getItem("rt4_"+t.id);if(c){const r=JSON.parse(c);routeMem[t.id]=r;return r;}}catch(e){}
+  if(!navigator.onLine)return fallbackRoute(t);
+  const anchors=await anchorsFor(t);
+  let coords=await brouter(anchors),source="brouter";
+  if(!coords){try{const pts=densifyLL(anchors,88);const el=await fetchElev(pts);if(el&&el.length===pts.length){coords=pts.map((p,i)=>[p[0],p[1],el[i]]);source="terrain";}}catch(e){}}
+  if(!coords)return fallbackRoute(t);
+  const cum=cumDist(coords);const r={coords,cum,distM:cum[cum.length-1],ascM:Math.round(ascentOf(coords)),source};
+  routeMem[t.id]=r;try{localStorage.setItem("rt4_"+t.id,JSON.stringify(r));}catch(e){}return r;
+}
+async function routeFromPoints(llPts){
+  if(llPts.length<2)return null;
+  let coords=await brouter(llPts),source="brouter";
+  if(!coords){const pts=densifyLL(llPts,90);try{const el=await fetchElev(pts);coords=pts.map((p,i)=>[p[0],p[1],(el&&el[i])||0]);source="terrain";}catch(e){coords=llPts.map(p=>[p[0],p[1],0]);source="approx";}}
+  const cum=cumDist(coords);return{coords,cum,distM:cum[cum.length-1],ascM:Math.round(ascentOf(coords)),source};
+}
+
+/* ===== PHOTOS (Wikipedia — hlavná fotka + galéria z článku) ===== */
+const photoMem={};
+function wikiTitle(t){return t.n.replace(/\(.*?\)/g,"").replace(/\s*—.*$/,"").replace(/\s+-\s+.*$/,"").trim();}
+async function wikiImg(lang,title){try{const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);if(!r.ok)return null;const d=await r.json();if(d.type==="disambiguation")return null;const th=d.thumbnail&&d.thumbnail.source;const ow=(d.originalimage&&d.originalimage.width)||0;if(th){if(ow){const target=Math.min(1200,ow);return th.replace(/\/(\d+)px-/,"/"+target+"px-");}return th;}return (d.originalimage&&d.originalimage.source)||null;}catch(e){return null;}}
+async function wikiGallery(lang,title){try{const r=await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/media-list/${encodeURIComponent(title)}`);if(!r.ok)return [];const d=await r.json();const out=[];for(const it of (d.items||[])){if(it.type!=="image")continue;const tt=(it.title||"").toLowerCase();if(/\.svg|logo|icon|\bmap\b|mapa|disambig|commons|locator|symbol|flag|coat_of/.test(tt))continue;let src=null;if(it.srcset&&it.srcset.length)src=it.srcset[it.srcset.length-1].src;else src=it.src;if(!src)continue;if(src.indexOf("//")===0)src="https:"+src;src=src.replace(/\/(\d+)px-/,"/1024px-");out.push(src);if(out.length>=8)break;}return out;}catch(e){return [];}}
+async function loadPhotos(t){
+  if(photoMem[t.id])return photoMem[t.id];
+  try{const c=localStorage.getItem("ph7_"+t.id);if(c){const r=JSON.parse(c);if(r&&r.length){photoMem[t.id]=r;return r;}}}catch(e){}
+  if(!navigator.onLine)return [];
+  const title=wikiTitle(t);
+  let lead=await wikiImg("sk",title);let gal=await wikiGallery("sk",title);
+  if(!lead||gal.length<4){const enLead=await wikiImg("en",title);const enGal=await wikiGallery("en",title);if(!lead)lead=enLead;gal=gal.concat(enGal);}
+  const urls=[];const push=u=>{if(u&&urls.indexOf(u)<0)urls.push(u);};push(lead);gal.forEach(push);
+  const out=urls.slice(0,8).map(u=>({url:u,credit:"Wikipédia"}));
+  photoMem[t.id]=out;if(out.length){try{localStorage.setItem("ph7_"+t.id,JSON.stringify(out));}catch(e){}}return out;
+}
+let prefetchedPhotos=false;
+async function prefetchAllPhotos(onProg){if(prefetchedPhotos||!navigator.onLine)return;prefetchedPhotos=true;let done=0;
+  for(const t of T){try{const ph=await loadPhotos(t);for(const p of ph){await new Promise(res=>{const im=new Image();im.onload=im.onerror=()=>res();im.src=p.url;});await new Promise(r=>setTimeout(r,50));}}catch(e){}done++;if(onProg)onProg(done,T.length);await new Promise(r=>setTimeout(r,70));}
+  try{localStorage.setItem("photosSaved","1");}catch(e){}
+}
+
+/* ===== FACTS (zaujímavosti) ===== */
+const FACTS={
+zamkovskeho:"Patrí k prvým slovenským tatranským chatám — postavil ju horolezec Štefan Zamkovský v roku 1943 a slúžila najmä lyžiarom a horolezcom. Dnes je obľúbenou zastávkou na ceste do Malej Studenej doliny a k Téryho chate.",
+teryho:"Najvyššie celoročne otvorená chata v Tatrách (2015 m) — postavená bola už v roku 1899. Rozprestiera sa okolo nej päť ľadovcových Spišských plies a je východiskom na okolité štíty a náročné traverzy.",
+zbojnicka:"Leží uprostred Veľkej Studenej doliny vo výške 1960 m a v sezóne ponúka jednoduché ubytovanie i teplé jedlo. Pôvodná chata v minulosti zhorela, dnešná je jej obnovenou podobou a slúži ako útočisko pre horolezcov.",
+zelene:"Brnčalova chata (Chata pri Zelenom plese) sa zrkadlí priamo v hladine Zeleného plesa pod majestátnymi stenami Malého Kežmarského štítu. Okolie patrí k najfotogenickejším kútom Tatier a je rajom pre horolezcov.",
+solisko:"Najvyššie položená chata pri zjazdovke (1840 m) hneď nad hornou stanicou sedačkovej lanovky zo Štrbského plesa. Vďaka lanovke je to jeden z najľahších spôsobov, ako sa rýchlo dostať vysoko do hôr.",
+popradske:"Popradské pleso (1494 m) je jedno z najznámejších tatranských plies a stojí pri ňom obľúbená horská chata. Len pár minút nad ním sa nachádza Symbolický cintorín, pripomínajúci obete Tatier.",
+sliezsky:"Sliezsky dom je najvyššie položený horský hotel v Tatrách (1670 m) a stojí priamo pri Velickom plese vo Velickej doline. Je pohodlným východiskom na Gerlach, Východnú Vysokú aj Poľský hrebeň.",
+rainerova:"Rainerova chata je najstaršia a najmenšia tatranská chata — postavená bola v roku 1863 a dnes funguje ako útulné občerstvenie nad Hrebienkom. Spolu s neďalekou Bilíkovou chatou tvorí príjemnú prvú zastávku túry.",
+skalnate:"Pri Skalnatom plese (1751 m) sa križujú lanovky — kabínková na Lomnický štít aj visutá zo Starého Smokovca. Stojí tu aj astronomické observatórium a Skalnatá chata s výhľadom do podhoria.",
+podrysmi:"Najvyššie položená chata v celých Tatrách (2250 m), otvorená len počas letnej sezóny. Je poslednou zastávkou pred výstupom na Rysy a legendárne miesto oddychu unavených turistov.",
+plesnivec:"Jediná chata v Belianskych Tatrách (1290 m), pomenovaná podľa chránenej vysokohorskej rastliny plesnivca alpínskeho. Ponúka pokojnejšiu alternatívu k rušným dolinám Vysokých Tatier.",
+rysy:"Rysy (2501 m) sú najvyšší vrchol dostupný po značkovanom chodníku a ležia priamo na slovensko-poľskej hranici. Vystúpil na ne aj prvý československý prezident T. G. Masaryk a výhľad z vrcholu patrí k najkrajším v Tatrách.",
+krivan:"Kriváň (2494 m) je národným vrchom Slovákov a jeho charakteristická zahnutá silueta sa objavila aj na slovenských eurových minciach. Každoročne sa naň koná tradičný Národný výstup.",
+slavkovsky:"Slavkovský štít (2452 m) ponúka jeden z najkrajších kruhových výhľadov na celé Tatry aj do podhoria. Nevedie z neho ďalej na hlavný hrebeň, čo z neho robí bezpečnejší cieľ bez potreby zaistených úsekov.",
+vychodna:"Východná Vysoká (2429 m) susedí priamo s Gerlachom a ponúka naň jedinečný pohľad zblízka. Patrí k najvyšším štítom, na ktoré vedie značkovaný chodník bez horského vodcu.",
+koprovsky:"Z Kôprovského štítu (2363 m) sa otvára pohľad na najväčšie a najhlbšie tatranské pleso — Veľké Hincovo pleso. Výstup vedie tichšou západnou časťou Tatier, ďaleko od davov.",
+jahnaci:"Jahňací štít (2229 m) je najsevernejší tatranský dvojtisícový vrchol prístupný po značke. Z vrcholu je výhľad na Belianske Tatry aj do poľskej strany pohoria.",
+"predne-solisko":"Predné Solisko (2093 m) je vďaka sedačkovej lanovke na Solisko azda najľahšie dostupný tatranský štít. Je ideálne pre prvý vrcholový zážitok v Tatrách.",
+ostrva:"Ostrva (1984 m) je prírodná vyhliadková terasa nad Popradským plesom s výhľadom na celú Mengusovskú dolinu a okolité štíty. Cez sedlo pod ňou vedie Tatranská magistrála.",
+svistovka:"Veľká Svišťovka (2038 m) ponúka azda najkrajší pohľad na Zelené pleso, Kežmarský štít a Lomnický štít. Cesta k nej vedie cez malebné Predné Meďodoly.",
+gerlach:"Gerlachovský štít (2654 m) je najvyšší vrch Slovenska aj celých Karpát. Nevedie naň značkovaný chodník — vystúpiť sa naň dá jedine v sprievode horského vodcu, preto je trasa v aplikácii len orientačná.",
+lomnicky:"Lomnický štít (2634 m) je druhý najvyšší tatranský vrchol a na jeho vrchol sa dá vyviezť kabínkovou lanovkou. Stojí tu vysokohorské observatórium a jedna z najvyššie položených meteostaníc.",
+"strbske-okruh":"Štrbské pleso je ľadovcové pleso vo výške 1346 m a zároveň najvyššie položená tatranská osada. Nenáročný okruh okolo neho zvládnu aj rodiny s deťmi a ponúka výhľady na Vysoké Tatry.",
+skok:"Vodopád Skok padá z výšky vyše 20 metrov v Mlynickej doline a patrí k najkrajším tatranským vodopádom. Nad ním chodník pokračuje reťazami k Capiemu plesu.",
+studenovodske:"Studenovodské vodopády tvoria kaskády Studeného potoka hneď nad Hrebienkom. V zime tu vzniká obľúbený ľadový park s ľadovými sochami a lezeckými stenami.",
+kmetov:"Kmeťov vodopád je s výškou vyše 80 metrov najvyšším tatranským vodopádom. Ukrytý je v odľahlej Nefcerskej doline, kam vedie dlhšia, ale pokojná cesta.",
+belianska:"Belianska jaskyňa je jedinou sprístupnenou jaskyňou v Tatrách a objavili ju hľadači zlata už v roku 1881. Prehliadka vedie popri kvapľoch, jazierkach a podzemných dómoch.",
+batizovske:"Batizovské pleso leží priamo pod mohutnou stenou Gerlachovského štítu na trase Tatranskej magistrály. Je pokojným miestom s dokonalým pohľadom na najvyšší slovenský vrch.",
+furkotska:"Wahlenbergovo pleso vo Furkotskej doline nesie meno švédskeho botanika Görana Wahlenberga, ktorý skúmal tatranskú flóru. Dolina patrí k tichším a ponúka výhľady na Kriváň.",
+cintorin:"Symbolický cintorín pod Ostrvou pripomína všetkých, ktorí zahynuli v Tatrách. Vytvoril ho maliar Otakar Štáfl a nájdeš tu drevené kríže i pamätné tabule.",
+bielovodska:"Bielovodská dolina je mnohými považovaná za najkrajšiu tatranskú dolinu. Vstupnou bránou je Lysá Poľana na hranici s Poľskom a otvára sa odtiaľ pohľad na najvyššie štíty.",
+priecne:"Priečne sedlo je zaistené reťazami a stúpaniami a prechádza sa ním len jedným smerom — nahor z Malej do Veľkej Studenej doliny. Patrí k obľúbeným, ale exponovaným tatranským prechodom.",
+bystra:"Bystrá lávka je náročný zaistený traverz medzi Mlynickou a Furkotskou dolinou popod Štrbský štít. Vyžaduje pevné nervy, istý krok a dobré počasie.",
+sedielko:"Sedielko (2376 m) je najvyššie položené značkované sedlo v Tatrách. Spája Malú Studenú dolinu s Javorovou dolinou a ponúka divokú vysokohorskú scenériu.",
+polsky:"Poľský hrebeň (2200 m) je historickým prechodom cez hlavný hrebeň medzi južnou Velickou a severnou Bielovodskou dolinou. Kedysi ním prechádzali pltníci aj pastieri.",
+kopske:"Kopské sedlo (1749 m) je mierne sedlo na rozhraní Vysokých a Belianskych Tatier. Je pohodovým prechodom s výhľadmi do Doliny Zeleného plesa aj Javorovej doliny.",
+magistrala:"Tatranská magistrála je najznámejší tatranský diaľkový chodník — meria vyše 46 kilometrov a vedie popod hlavný hrebeň naprieč celými Vysokými Tatrami. Dá sa prejsť po etapách a spája väčšinu známych plies a chát."
+};
+function factOf(t){return FACTS[t.id]||(t.desc?t.desc.split(/(?<=[.!?])\s/)[0]:"");}
+
+/* ===== FOOD ===== */
+function foodInfo(t){
+  const eat=t.huts.filter(h=>h.e>0&&h.n.indexOf("cintorín")<0).map(h=>h.n);
+  if(eat.length){const seas=/letná|sezón|jún/i.test(t.season)?" (over si otváraciu sezónu)":"";
+    return {icon:"#2f9e5c",bg:"#e6f5ec",body:`Najesť sa dá v: <b>${eat.join(", ")}</b>${seas}.`};}
+  const near=(stationOf(t)?stationOf(t).n:t.wp[0].n).replace(/\s*\(.*?\)/,"");
+  return {icon:"#7f93a5",bg:"#eef2f6",body:`Na trase nie je otvorené občerstvenie. Najbližšie reštaurácie sú pri stanici <b>${near}</b>.`};
+}
+
+/* ===== TRANSIT / RETURN PLAN ===== */
+function roundTripMin(distM,ascM){const up=naismithMin(distM,ascM);const down=(distM/1000/5.5)*60;return up+down;}
+function transitPlan(t,route){
+  const st=stationOf(t);const distM=route?route.distM:t.dist*1000;const ascM=route?route.ascM:t.asc;
+  const round=roundTripMin(distM,ascM);const up=naismithMin(distM,ascM);const down=round-up;
+  return {st,round,up,down};
+}
+
+/* ===== WEATHER ===== */
+const WMO={0:["Jasno","sun"],1:["Prevažne jasno","sun"],2:["Polojasno","cloud"],3:["Zamračené","cloud"],45:["Hmla","fog"],48:["Hmla","fog"],51:["Mrholenie","rain"],53:["Mrholenie","rain"],55:["Mrholenie","rain"],61:["Dážď","rain"],63:["Dážď","rain"],65:["Silný dážď","rain"],71:["Sneženie","snow"],73:["Sneženie","snow"],75:["Silné sneženie","snow"],77:["Snehové zrná","snow"],80:["Prehánky","rain"],81:["Prehánky","rain"],82:["Silné prehánky","rain"],85:["Snehové prehánky","snow"],86:["Snehové prehánky","snow"],95:["Búrky","storm"],96:["Búrky s krúpami","storm"],99:["Búrky s krúpami","storm"]};
+function wxSVG(k,s){s=s||24;const c={sun:"#e6a417",cloud:"#7f93a5",rain:"#2f7cc0",snow:"#4a8fc0",storm:"#cf941c",fog:"#9aabbb"}[k]||"#7f93a5";
+  const sun=`<circle cx="12" cy="12" r="5" fill="#e6a417"/><g stroke="#e6a417" stroke-width="1.6" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M19 5l-1.4 1.4M6.4 17.6L5 19"/></g>`;
+  const cloud=`<path d="M7 17 h9 a3.2 3.2 0 0 0 .3-6.4 A4.5 4.5 0 0 0 7.5 9.5 A3.6 3.6 0 0 0 7 17 Z" fill="${c}"/>`;
+  const rain=cloud+`<g stroke="#2f7cc0" stroke-width="1.6" stroke-linecap="round"><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/></g>`;
+  const snow=cloud.replace(c,"#8fb4d6")+`<g fill="#4a8fc0"><circle cx="8" cy="20" r="1"/><circle cx="12" cy="20.5" r="1"/><circle cx="16" cy="20" r="1"/></g>`;
+  const storm=cloud.replace(c,"#93a0aa")+`<path d="M12 17l-2 3h2l-1.5 3 4-4h-2z" fill="#e6a417"/>`;
+  const fog=`<g stroke="${c}" stroke-width="1.8" stroke-linecap="round"><path d="M4 9h16M4 13h16M6 17h12"/></g>`;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 24 24">${({sun,cloud,rain,snow,storm,fog})[k]||cloud}</svg>`;}
+const wxMem={};
+async function loadWeather(lat,ln){
+  const key=lat.toFixed(3)+","+ln.toFixed(3);
+  const cached=(()=>{try{return JSON.parse(localStorage.getItem("wx3_"+key));}catch(e){return null;}})();
+  if(wxMem[key]&&Date.now()-wxMem[key]._t<3600e3)return wxMem[key];
+  if(cached&&Date.now()-cached._t<3600e3){wxMem[key]=cached;return cached;}
+  if(!navigator.onLine)return cached||null;
+  try{const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${ln}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,snowfall_sum&timezone=auto&forecast_days=14`;
+    const res=await fetch(url);if(!res.ok)throw 0;const d=await res.json();d._t=Date.now();wxMem[key]=d;try{localStorage.setItem("wx3_"+key,JSON.stringify(d));}catch(e){}return d;
+  }catch(e){return cached||null;}
+}
+async function geocode(name){try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=sk&format=json`);if(!r.ok)throw 0;const d=await r.json();const g=d.results&&d.results[0];return g?{name:g.name+(g.admin1?", "+g.admin1:""),lat:g.latitude,ln:g.longitude}:null;}catch(e){return null;}}
+function dayName(iso){const days=["ne","po","ut","st","št","pi","so"];const t=new Date();t.setHours(0,0,0,0);const diff=Math.round((new Date(iso).setHours(0,0,0,0)-t)/86400e3);if(diff===0)return"dnes";if(diff===1)return"zajtra";return days[new Date(iso).getDay()];}
+function weatherRisks(d,i){const r=[];const wc=d.daily.weather_code[i],wind=d.daily.wind_speed_10m_max[i],snow=d.daily.snowfall_sum[i],tmin=d.daily.temperature_2m_min[i],pop=d.daily.precipitation_probability_max&&d.daily.precipitation_probability_max[i];
+  if(wc>=95)r.push(["danger","Búrky"]);if(wind>=45)r.push([wind>=65?"danger":"warn","Vietor "+Math.round(wind)+" km/h"]);if(snow>0)r.push(["warn","Sneženie"]);if(tmin<=0)r.push(["warn","Mráz "+Math.round(tmin)+"°"]);if(pop!=null&&pop>=60&&wc<95)r.push(["warn","Zrážky "+pop+"%"]);
+  if(!r.length)r.push(["ok","Bez výrazných rizík"]);return r;}
+function wxNowHTML(d,label){const cw=d.current,ci=WMO[cw.weather_code]||["","cloud"];const risks=weatherRisks(d,0).map(([k,x])=>`<span class="risk ${k}">${x}</span>`).join("");
+  const days=d.daily.time.map((iso,i)=>{const wi=WMO[d.daily.weather_code[i]]||["","cloud"];const pp=d.daily.precipitation_sum[i];return `<div class="wxday"><div class="dn">${dayName(iso)}</div>${wxSVG(wi[1],28)}<div class="tt"><b>${Math.round(d.daily.temperature_2m_max[i])}°</b> <span>${Math.round(d.daily.temperature_2m_min[i])}°</span></div>${pp>0?`<div class="pp">${pp.toFixed(0)}mm</div>`:`<div class="pp">&nbsp;</div>`}</div>`;}).join("");
+  return `<div class="wxnow">${wxSVG(ci[1],46)}<div class="t">${Math.round(cw.temperature_2m)}°</div><div class="m"><b>${ci[0]}</b>${label} · vietor ${Math.round(cw.wind_speed_10m)} km/h</div></div><div class="wxrisks">${risks}</div><div class="flabel">Predpoveď na 14 dní</div><div class="wxgrid">${days}</div>`;}
+
+/* ===== FILTER UI ===== */
+function buildStaticUI(){
+  const cc=document.getElementById("catChips");cc.innerHTML=Object.entries(CAT).map(([k,v])=>`<button class="chip" data-c="${k}">${v}</button>`).join("");
+  cc.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{const k=c.dataset.c;F.cats.has(k)?F.cats.delete(k):F.cats.add(k);c.classList.toggle("on");});
+  const dc=document.getElementById("diffChips");dc.innerHTML=Object.entries(DIFF).map(([k,v])=>`<button class="chip" data-d="${k}"><span class="dot" style="background:${DCOL[k]}"></span>${v}</button>`).join("");
+  dc.querySelectorAll(".chip").forEach(c=>c.onclick=()=>{const k=c.dataset.d;F.diffs.has(k)?F.diffs.delete(k):F.diffs.add(k);c.classList.toggle("on");});
+  const ss=document.getElementById("statusSeg");ss.querySelectorAll("button").forEach(b=>b.onclick=()=>{ss.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");F.status=b.dataset.s;});
+  const so=document.getElementById("sortSeg");so.querySelectorAll("button").forEach(b=>b.onclick=()=>{so.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");F.sort=b.dataset.o;});
+  const tr=document.getElementById("timeRange"),tv=document.getElementById("timeVal");tr.oninput=()=>{F.maxTime=+tr.value;tv.textContent=F.maxTime>=12?"bez limitu":"do "+F.maxTime+" h";};
+  document.getElementById("hutToggle").onclick=()=>{F.huts=!F.huts;document.getElementById("hutSwitch").classList.toggle("on",F.huts);};
+  document.getElementById("resetF").onclick=()=>{F.cats.clear();F.diffs.clear();F.maxTime=12;F.huts=false;F.status="all";F.sort="name";cc.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));dc.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));tr.value=12;tv.textContent="bez limitu";document.getElementById("hutSwitch").classList.remove("on");ss.querySelectorAll("button").forEach((x,i)=>x.classList.toggle("on",i===0));so.querySelectorAll("button").forEach((x,i)=>x.classList.toggle("on",i===0));};
+}
+function activeFilterCount(){let n=F.cats.size+F.diffs.size;if(F.maxTime<12)n++;if(F.huts)n++;if(F.status!=="all")n++;return n;}
+function match(t){if(F.cats.size&&!F.cats.has(t.cat))return false;if(F.status==="done"&&!store.isDone(t.id))return false;if(F.status==="plan"&&!store.isPlan(t.id))return false;if(F.diffs.size&&!F.diffs.has(t.diff))return false;if(F.maxTime<12&&t.time>F.maxTime)return false;if(F.huts&&!t.huts.length)return false;if(F.q){const s=(t.n+" "+t.area+" "+t.huts.map(h=>h.n).join(" ")+" "+t.wp.map(w=>w.n).join(" ")).toLowerCase();if(!s.includes(F.q.toLowerCase()))return false;}return true;}
+const DO={easy:0,medium:1,hard:2,expert:3};
+function srt(a,b){return F.sort==="time"?a.time-b.time:F.sort==="asc"?a.asc-b.asc:F.sort==="diff"?DO[a.diff]-DO[b.diff]:a.n.localeCompare(b.n,"sk");}
+
+const PIN=`<svg width="12" height="12" viewBox="0 0 16 16" fill="none"><path d="M8 1 C4.5 1 2 3.5 2 6.7 C2 10.5 8 15 8 15 C8 15 14 10.5 14 6.7 C14 3.5 11.5 1 8 1 Z" stroke="currentColor" stroke-width="1.3"/><circle cx="8" cy="6.6" r="2" fill="currentColor"/></svg>`;
+function cardHTML(t){const done=store.isDone(t.id),plan=store.isPlan(t.id);const c0=t.wp.map(p=>[p.la,p.ln,p.e]);
+  return `<div class="card ${done?'done':''} ${plan?'plan':''}" data-id="${t.id}">
+    <div class="cdone">✓</div><div class="cplan">★</div>
+    <div class="cphoto" data-photo="${t.id}"><div class="ph-skel"></div><div class="grad"></div><span class="ptype">${CAT[t.cat]}</span><span class="cdiff d-${t.diff}">${DIFF[t.diff]}</span><div class="cname">${t.n}</div></div>
+    <div class="cbody">
+      <div class="cstart">${PIN}Štart: Zastávka – ${t.wp[0].n}</div>
+      <div class="spark" data-spark="${t.id}">${profileSVG(c0,cumDist(c0),300,46,{mini:true})}</div>
+      <div class="cstats"><div><b>${t.time} h</b><span>čas</span></div><div><b>${t.dist} km</b><span>dĺžka</span></div><div><b>${t.maxE}</b><span>max m</span></div></div>
+    </div></div>`;}
+
+let cardObserver=null;
+function render(){
+  const list=T.filter(match).sort(srt);const g=document.getElementById("grid");
+  g.innerHTML=list.length?list.map(cardHTML).join(""):`<div class="empty" style="grid-column:1/-1"><svg width="38" height="38" viewBox="0 0 24 24" fill="none"><path d="M3 20 L9 8 L12 13 L15 5 L21 20 Z" stroke="#93a6b8" stroke-width="1.5" stroke-linejoin="round"/></svg><div>Nič nesedí na filtre.</div></div>`;
+  g.querySelectorAll(".card").forEach(c=>c.onclick=()=>openDetail(c.dataset.id));
+  document.getElementById("count").textContent=list.length+" "+(list.length===1?"miesto":(list.length>=2&&list.length<=4?"miesta":"miest"));
+  const fb=document.getElementById("openFilter"),n=activeFilterCount();fb.classList.toggle("has",n>0);document.getElementById("fbadge").textContent=n;
+  if(cardObserver)cardObserver.disconnect();
+  cardObserver=new IntersectionObserver((ents)=>{ents.forEach(en=>{if(en.isIntersecting){const el=en.target;cardObserver.unobserve(el);const id=el.getAttribute("data-card");const t=T.find(x=>x.id===id);if(!t)return;
+    loadRoute(t).then(r=>{if(r&&r.coords&&r.coords.length>3){const sp=el.querySelector("[data-spark]");if(sp&&document.body.contains(sp))sp.innerHTML=profileSVG(r.coords,r.cum,300,46,{mini:true});}}).catch(()=>{});
+    loadPhotos(t).then(ph=>{if(ph&&ph[0]){const box=el.querySelector("[data-photo]");if(box&&document.body.contains(box)){const im=new Image();im.onload=()=>{box.querySelector(".ph-skel")&&box.querySelector(".ph-skel").remove();box.insertAdjacentHTML("afterbegin",`<img src="${ph[0].url}" alt="">`);};im.src=ph[0].url;}}}).catch(()=>{});
+  }});},{rootMargin:"200px"});
+  g.querySelectorAll(".card").forEach(el=>{el.setAttribute("data-card",el.dataset.id);cardObserver.observe(el);});
+}
+
+/* ===== SHEETS ===== */
+function openSheet(id,scrim){document.getElementById(scrim).classList.add("on");document.getElementById(id).classList.add("on");document.body.style.overflow="hidden";}
+function closeSheet(id,scrim){document.getElementById(scrim).classList.remove("on");document.getElementById(id).classList.remove("on");if(!document.querySelector(".sheet.on"))document.body.style.overflow="";}
+document.getElementById("openFilter").onclick=()=>openSheet("sheetF","scrimF");
+document.getElementById("scrimF").onclick=()=>closeSheet("sheetF","scrimF");
+document.getElementById("applyF").onclick=()=>{closeSheet("sheetF","scrimF");render();};
+document.getElementById("closeD").onclick=()=>closeDetail();document.getElementById("scrimD").onclick=()=>closeDetail();
+
+/* ===== MAP ===== */
+/* ===== MAPY.COM TILE LAYERS (bez fallbacku) ===== */
+const TILEOPT={updateWhenIdle:true,updateWhenZooming:false,keepBuffer:4,maxNativeZoom:18,maxZoom:19};
+const ATTR='© <a href="https://mapy.com">Mapy.com</a>';
+function mkM(type){const k=window.MAPYCZ_KEY||"";return L.tileLayer("https://api.mapy.com/v1/maptiles/"+type+"/256/{z}/{x}/{y}?apikey="+k,Object.assign({attribution:ATTR,crossOrigin:true},TILEOPT));}
+function HIKE(){return L.tileLayer("https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png",Object.assign({opacity:.85,attribution:"© Waymarked Trails"},TILEOPT));}
+function baseMap(el,opt){opt=opt||{};const map=L.map(el,{zoomControl:true,attributionControl:opt.attr!==false,fadeAnimation:false,preferCanvas:true});
+  const tourist=mkM("outdoor"),base=mkM("basic"),sat=mkM("aerial"),winter=mkM("winter"),hike=HIKE();
+  tourist.addTo(map);if(!opt.noHike)hike.addTo(map);
+  L.control.layers({"Turistická":tourist,"Základná":base,"Satelit":sat,"Zimná":winter},{"Turistické chodníky":hike},{collapsed:true}).addTo(map);
+  return map;
+}
+function drawRoute(map,route,wp){const ll=route.coords.map(c=>[c[0],c[1]]);const real=route.source==="brouter";const dash=real?null:"3 8";L.polyline(ll,{color:"#fff",weight:7,opacity:.9}).addTo(map);const rl=L.polyline(ll,{color:real?"#2b74c6":"#e07b39",weight:4,dashArray:dash}).addTo(map);(wp||[]).forEach(p=>L.circleMarker([p.la,p.ln],{radius:p.t==="start"?7:6,color:"#fff",weight:2,fillColor:pt(p.t),fillOpacity:1}).addTo(map).bindTooltip(p.n,{direction:"top",offset:[0,-6]}));return rl;}
+function makeMap(el,route,wp){const map=baseMap(el);const rl=drawRoute(map,route,wp);map.fitBounds(rl.getBounds().pad(.18));return map;}
+
+/* ===== DETAIL ===== */
+let detailMap=null,curDetailId=null,curRoute=null,detailOkruh=false;
+function closeDetail(){if(detailMap){detailMap.remove();detailMap=null;}curDetailId=null;curRoute=null;detailOkruh=false;closeSheet("sheetD","scrimD");}
+function renderDetailRoute(){const base=curRoute;if(!base)return;const route=detailOkruh?outAndBack(base):base;
+  const dp=document.getElementById("dProf");if(dp)dp.innerHTML=profileSVG(route.coords,route.cum,660,150,{});
+  const eMax=Math.max(...route.coords.map(c=>c[2]));const live=route.source!=="approx";
+  const ds=document.getElementById("dStats");if(ds)ds.innerHTML=`<div class="st"><b class="${live?'live':''}">${fmtDur(naismithMin(route.distM,route.ascM))}</b><span>${detailOkruh?'čas spolu':'čas hore'}</span></div><div class="st"><b class="${live?'live':''}">${(route.distM/1000).toFixed(1)} km</b><span>dĺžka</span></div><div class="st"><b class="${live?'live':''}">↑${route.ascM} m</b><span>prevýšenie</span></div><div class="st"><b>${Math.round(eMax)} m</b><span>najvyššie</span></div>`;
+}
+async function openDetail(id){
+  const t=T.find(x=>x.id===id);if(!t)return;curDetailId=id;curRoute=null;detailOkruh=false;const done=store.isDone(id),plan=store.isPlan(id);const acc=accessOf(t);
+  const bl=t.blaze.length?t.blaze.map(b=>`<span class="blaze" style="background:${BL[b]}"></span>`).join(""):'';
+  const food=foodInfo(t);const fact=factOf(t);
+  document.getElementById("detail").innerHTML=`
+    <div class="dhero" id="dHero"><div class="ph-skel" style="position:absolute;inset:0"></div><div class="grad"></div><div class="htext"><div class="dtype">${CAT[t.cat]}</div><div class="dname">${t.n}</div></div></div>
+    <div class="dgal" id="dGal"></div>
+    <div class="dstart">${PIN} Štart: Zastávka – <b style="color:var(--ink);font-weight:700">${t.wp[0].n}</b></div>
+    <div class="dmeta"><span class="cdiff pill-${t.diff}">${DIFF[t.diff]}</span>${bl?`<span class="dblazes">${bl}</span>`:""}</div>
+    <div class="dstats" id="dStats"><div class="st"><b>${t.time} h</b><span>čas</span></div><div class="st"><b>${t.dist} km</b><span>dĺžka</span></div><div class="st"><b>↑${t.asc} m</b><span>prevýšenie</span></div><div class="st"><b>${t.maxE} m</b><span>najvyššie</span></div></div>
+    <div class="okruhrow"><div><b>Tam aj späť</b><small>prepočíta trasu s návratom rovnakou cestou</small></div><div class="switch" id="dOkruh"></div></div>
+    ${fact?`<div class="sect">Zaujímavosť</div><div class="foodbox"><div class="foodrow"><span class="ico" style="background:#e8f0fb"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2b74c6" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.4v.2"/></svg></span><div>${fact}</div></div></div>`:""}
+    <div class="sect">Jedlo</div>
+    <div class="foodbox"><div class="foodrow"><span class="ico" style="background:${food.bg}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="${food.icon}" stroke-width="1.8" stroke-linecap="round"><path d="M5 3v7a2 2 0 0 0 4 0V3M7 12v9M17 3c-1.5 0-2.5 2-2.5 5s1 4 2.5 4 2.5-1 2.5-4-1-5-2.5-5Zm0 9v9"/></svg></span><div>${food.body}</div></div></div>
+    <div class="sect">Počasie · východisko</div><div id="dWx"><div class="skel" style="height:88px"></div></div>
+    <div class="sect">Výškový profil <span class="badge" id="dPB">…</span></div><div class="viz" id="dProf"><div class="skel"></div></div>
+    <div class="sect">Mapa trasy</div><div class="mapbox" id="dMap"><div class="expand">⛶ Zväčšiť</div></div>
+    <div class="dact"><button class="nav" id="dNav"><svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M8 1 L14 15 L8 11 L2 15 Z" fill="#fff"/></svg>Navigovať</button><button class="done ${done?'on':''}" id="dDone">${done?'✓ Prejdené':'Prejdené'}</button><button class="plan ${plan?'on':''}" id="dPlan">${plan?'★ V pláne':'Plán'}</button></div>`;
+  openSheet("sheetD","scrimD");
+  document.getElementById("dDone").onclick=()=>{store.toggleDone(id);openDetail(id);render();};
+  document.getElementById("dPlan").onclick=()=>{store.togglePlan(id);openDetail(id);render();};
+  document.getElementById("dNav").onclick=()=>startNav(t);
+  document.getElementById("dOkruh").onclick=function(){detailOkruh=!detailOkruh;this.classList.toggle("on",detailOkruh);renderDetailRoute();};
+  attachStretchyHero();
+  loadWeather(t.wp[0].la,t.wp[0].ln).then(d=>{const el=document.getElementById("dWx");if(el&&curDetailId===id)el.innerHTML=d?wxMiniHTML(d):`<div class="wxnow" style="background:var(--panel2)"><div class="m">Počasie nedostupné (offline).</div></div>`;});
+  loadPhotos(t).then(ph=>{if(curDetailId!==id)return;const hero=document.getElementById("dHero");if(!hero)return;
+    if(ph&&ph.length){hero.querySelector(".ph-skel")&&hero.querySelector(".ph-skel").remove();
+      hero.insertAdjacentHTML("afterbegin",`<img src="${ph[0].url}" alt="" style="width:100%;height:100%;object-fit:cover">`);
+      hero.insertAdjacentHTML("beforeend",`<div class="expand">⛶ Fotky</div>`);
+      hero.onclick=()=>openGallery(ph.map(p=>p.url));
+      const gal=document.getElementById("dGal");if(gal&&ph.length>1){gal.innerHTML=ph.slice(1).map((p,i)=>`<img src="${p.url}" alt="" data-i="${i+1}" onerror="this.remove()">`).join("");gal.querySelectorAll("img").forEach(im=>im.onclick=()=>openGallery(ph.map(p=>p.url),+im.dataset.i));}
+    }else{const sk=hero.querySelector(".ph-skel");if(sk)sk.style.animation="none";}});
+  const route=await loadRoute(t);if(curDetailId!==id)return;curRoute=route;
+  const pb=document.getElementById("dPB");if(pb){if(route.source==="brouter"){pb.textContent="reálna trasa";pb.className="badge";}else if(route.source==="terrain"){pb.textContent="reálne výšky";pb.className="badge";}else{pb.textContent="orientačné";pb.className="badge approx";}}
+  renderDetailRoute();
+  if(detailMap){detailMap.remove();detailMap=null;}
+  const mapEl=document.getElementById("dMap");
+  if(typeof L!=="undefined"&&mapEl){try{detailMap=makeMap(mapEl,route,t.wp);setTimeout(()=>detailMap&&detailMap.invalidateSize(),160);
+    detailMap.on("click",()=>openFsMap(route,t.wp));}catch(e){}}
+}
+/* stretchy hero: pull down at top -> enlarge photo */
+function attachStretchyHero(){const sc=document.getElementById("detail");const hero=document.getElementById("dHero");if(!sc||!hero)return;const base=240,max=380;let sy=0,pulling=false;
+  sc.ontouchstart=e=>{if(sc.scrollTop<=0&&e.touches.length===1){sy=e.touches[0].clientY;pulling=true;}else pulling=false;};
+  sc.ontouchmove=e=>{if(!pulling)return;const dy=e.touches[0].clientY-sy;if(dy>0&&sc.scrollTop<=0){const h=Math.min(max,base+dy*0.5);hero.style.height=h+"px";if(dy>4&&e.cancelable)e.preventDefault();}else pulling=false;};
+  sc.ontouchend=()=>{if(pulling){hero.style.transition="height .22s";hero.style.height=base+"px";setTimeout(()=>hero.style.transition="height .05s linear",240);}pulling=false;};
+}
+function wxMiniHTML(d){const cw=d.current,ci=WMO[cw.weather_code]||["","cloud"];const risks=weatherRisks(d,0).map(([k,x])=>`<span class="risk ${k}">${x}</span>`).join("");const days=d.daily.time.slice(0,5).map((iso,i)=>{const wi=WMO[d.daily.weather_code[i]]||["","cloud"];return `<div class="wxday"><div class="dn">${dayName(iso)}</div>${wxSVG(wi[1],26)}<div class="tt"><b>${Math.round(d.daily.temperature_2m_max[i])}°</b> <span>${Math.round(d.daily.temperature_2m_min[i])}°</span></div></div>`;}).join("");return `<div class="wxnow" style="margin:0 0 4px">${wxSVG(ci[1],40)}<div class="t" style="font-size:38px">${Math.round(cw.temperature_2m)}°</div><div class="m"><b>${ci[0]}</b>vietor ${Math.round(cw.wind_speed_10m)} km/h</div></div><div class="wxrisks">${risks}</div><div class="wxgrid mini">${days}</div>`;}
+
+/* ===== FULLSCREEN GALLERY + MAP (s podporou tlačidla Späť) ===== */
+let fsMapObj=null;
+const ovStack=[];
+function ovPush(closeFn){ovStack.push(closeFn);try{history.pushState({ov:ovStack.length},"");}catch(e){}}
+window.addEventListener("popstate",()=>{const fn=ovStack.pop();if(fn){try{fn();}catch(e){}}});
+function _hideGallery(){document.getElementById("fsGallery").classList.remove("on");document.getElementById("fsGalTrack").innerHTML="";document.body.style.overflow=document.querySelector(".sheet.on")?"hidden":"";}
+function _hideFsMap(){if(fsMapObj){fsMapObj.remove();fsMapObj=null;}document.getElementById("fsMap").classList.remove("on");document.body.style.overflow=document.querySelector(".sheet.on")?"hidden":"";}
+function openGallery(urls,start){if(!urls||!urls.length)return;const track=document.getElementById("fsGalTrack");track.innerHTML=urls.map(u=>`<img src="${u}" alt="" onerror="this.remove()">`).join("");document.getElementById("fsGallery").classList.add("on");document.body.style.overflow="hidden";if(start){setTimeout(()=>{const im=track.children[start];if(im)im.scrollIntoView({inline:"center"});},40);}ovPush(_hideGallery);}
+function closeGallery(){if(document.getElementById("fsGallery").classList.contains("on"))history.back();}
+function openFsMap(route,wp){document.getElementById("fsMap").classList.add("on");document.body.style.overflow="hidden";ovPush(_hideFsMap);if(typeof L==="undefined")return;setTimeout(()=>{if(fsMapObj){fsMapObj.remove();fsMapObj=null;}try{fsMapObj=makeMap(document.getElementById("fsMapBox"),route,wp);fsMapObj.invalidateSize();}catch(e){}},70);}
+function closeFsMap(){if(document.getElementById("fsMap").classList.contains("on"))history.back();}
+document.getElementById("fsGalClose").onclick=closeGallery;
+document.getElementById("fsMapClose").onclick=closeFsMap;
+
+/* ===== TABS ===== */
+let curTab="tours",weatherInit=false,warnInit=false,customInit=false;
+function refreshCustomMap(){if(!customMap)return;requestAnimationFrame(()=>customMap.invalidateSize());[80,260,600].forEach(ms=>setTimeout(()=>customMap&&customMap.invalidateSize(),ms));}
+function switchTab(name){
+  curTab=name;
+  document.body.classList.toggle("custview",name==="custom");
+  document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id==="tab-"+name));
+  document.querySelectorAll("#tabbar button[data-tab]").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  window.scrollTo(0,0);
+  if(name==="weather"&&!weatherInit){weatherInit=true;renderWeatherTab();}
+  if(name==="warnings"&&!warnInit){warnInit=true;renderWarnings();}
+  if(name==="custom"&&!customInit){customInit=true;initCustom();}else if(name==="custom"&&customMap){refreshCustomMap();}
+}
+document.querySelectorAll("#tabbar button[data-tab]").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+function _hideNav(){document.getElementById("navov").classList.remove("on");document.body.style.overflow=document.querySelector(".sheet.on")?"hidden":"";}
+function openNavOverlay(){document.getElementById("navov").classList.add("on");document.body.style.overflow="hidden";ovPush(_hideNav);}
+document.getElementById("navTab").onclick=()=>{if(nav.tour){openNavOverlay();setTimeout(()=>nav.map&&nav.map.invalidateSize(),120);}else{alert("Navigáciu spustíš tlačidlom „Navigovať“ v detaile túry alebo pri vlastnej trase.");}};
+
+/* ===== WEATHER TAB ===== */
+async function renderWeatherTab(loc){
+  const pickWrap=document.getElementById("wxPick");
+  pickWrap.innerHTML=WXLOC.map((l,i)=>`<button data-i="${i}" class="${(!loc&&i===wxLocIdx)?'on':''}">${l[0]}</button>`).join("");
+  pickWrap.querySelectorAll("button").forEach(b=>b.onclick=()=>{wxLocIdx=+b.dataset.i;renderWeatherTab();});
+  const L0=loc||{name:WXLOC[wxLocIdx][0],lat:WXLOC[wxLocIdx][1],ln:WXLOC[wxLocIdx][2]};
+  const c=document.getElementById("wxContent");c.innerHTML=`<div class="skel" style="height:150px;margin-top:8px"></div>`;
+  const d=await loadWeather(L0.lat,L0.ln);
+  c.innerHTML=d?wxNowHTML(d,L0.name):`<div class="wxnow"><div class="m">Počasie sa nepodarilo načítať (offline).</div></div>`;
+}
+let wxSearchTimer=null;
+document.getElementById("wxSearch").oninput=e=>{clearTimeout(wxSearchTimer);const v=e.target.value.trim();if(v.length<2)return;wxSearchTimer=setTimeout(async()=>{const g=await geocode(v);if(g){document.getElementById("wxPick").querySelectorAll("button").forEach(b=>b.classList.remove("on"));renderWeatherTab(g);}},550);};
+
+/* ===== WARNINGS TAB ===== */
+async function renderWarnings(){const wd=await loadWeather(49.1215,20.0615);let rk="";
+  if(wd){const rs=[];wd.daily.time.slice(0,3).forEach((iso,i)=>weatherRisks(wd,i).forEach(([k,x])=>{if(k!=="ok")rs.push(`<span class="risk ${k}">${dayName(iso)}: ${x}</span>`);}));rk=rs.length?`<div class="wxrisks">${rs.join("")}</div>`:`<div class="wxrisks"><span class="risk ok">Najbližšie dni bez výrazných rizík</span></div>`;}
+  document.getElementById("warnContent").innerHTML=`
+    <div class="flabel" style="margin-top:0">Rizikové počasie (Štrbské pleso)</div>${wd?rk:'<div style="font-size:13px;color:var(--muted)">Offline — nedostupné.</div>'}
+    <div class="flabel">Sezónne uzávery</div>
+    <div class="rulebox"><b>Sezónna uzávera</b> vyšších chodníkov, sediel a štítov platí <b>1. 11. – 15. 6.</b> Chodníky k chatám sú otvorené <b>celoročne okrem Chaty pod Rysmi</b>. Chodí sa len po značených trasách, cez deň, bez psov.</div>
+    <div class="rulebox">Pred túrou si <b>vždy</b> over počasie, lavíny a aktuálne uzávery. <b>Cieľ nahlás ubytovateľovi.</b> Odškrtnuté túry a plán sú uložené len v tomto zariadení.</div>
+    <div class="flabel">Oficiálne zdroje</div>
+    <a class="linkrow" href="https://www.laviny.sk/lavinova-situacia/" target="_blank" rel="noopener"><div><b>Lavínová situácia — HZS</b><span>laviny.sk</span></div><span class="go">↗</span></a>
+    <a class="linkrow" href="https://hzs.sk/vystrahy/" target="_blank" rel="noopener"><div><b>Výstrahy HZS</b><span>hzs.sk · uzávery a podmienky</span></div><span class="go">↗</span></a>
+    <a class="linkrow" href="https://www.tanap.sk/" target="_blank" rel="noopener"><div><b>TANAP</b><span>tanap.sk · návštevný poriadok</span></div><span class="go">↗</span></a>
+    <a class="linkrow" href="https://cp.sk" target="_blank" rel="noopener"><div><b>Cestovné poriadky (TEŽ/vlaky)</b><span>cp.sk</span></div><span class="go">↗</span></a>`;}
+
+/* ===== CUSTOM ROUTE (reťazec cieľov — bergfex štýl) ===== */
+let customMap=null,custPts=[],custMarkers=[],custLine=null,custPaceMul=1,custLastRoute=null,mapArmed=false,okruh=false;
+const PACELAB={"1.3":"Pomalé","1":"Bežné","0.82":"Rýchle"};
+function initCustom(){
+  if(typeof L==="undefined"){document.getElementById("custMap").innerHTML='<div class="navhint" style="padding:26px">Mapa sa načíta, keď budeš online. Skús to prosím so signálom.</div>';customInit=false;return;}
+  customMap=baseMap(document.getElementById("custMap"),{attr:false});
+  customMap.setView([49.15,20.12],11);refreshCustomMap();
+  customMap.on("click",async e=>{const la=e.latlng.lat,ln=e.latlng.lng;mapArmed=false;setMapHint(false);const i=addCustPt(la,ln,"Bod na mape","map");const nm=await reverseName(la,ln);if(nm&&custPts[i]){custPts[i].name=nm;renderCustPts();}});
+  const menu=document.getElementById("addMenu"),search=document.getElementById("addSearch");
+  menu.querySelectorAll("button").forEach(b=>b.onclick=async()=>{const src=b.dataset.src;menu.classList.remove("on");
+    if(src==="gps"){navigator.geolocation.getCurrentPosition(p=>{addCustPt(p.coords.latitude,p.coords.longitude,"Moja poloha","gps");customMap.panTo([p.coords.latitude,p.coords.longitude]);},()=>alert("Polohu sa nepodarilo získať."),{enableHighAccuracy:true,timeout:10000});}
+    else if(src==="map"){mapArmed=true;setMapHint(true);search.classList.remove("on");}
+    else if(src==="search"){search.classList.add("on");setTimeout(()=>document.getElementById("custQ").focus(),50);}
+  });
+  document.getElementById("custQ").oninput=onCustQ;
+  document.getElementById("custClear").onclick=clearCust;
+  document.getElementById("custCalc").onclick=calcCust;
+  const tp=document.getElementById("tempoPop"),tb=document.getElementById("csTempo");
+  tb.onclick=()=>tp.classList.toggle("on");
+  tp.querySelectorAll("button").forEach(b=>b.onclick=()=>{tp.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");custPaceMul=+b.dataset.p;document.getElementById("csTempoVal").textContent=PACELAB[b.dataset.p];tp.classList.remove("on");if(custLastRoute)showCustResult(custLastRoute);});
+  document.getElementById("okruhSwitch").onclick=function(){okruh=!okruh;this.classList.toggle("on",okruh);};
+  makeSheetDraggable();
+  renderCustPts();
+}
+function makeSheetDraggable(){const sheet=document.getElementById("custSheet");if(!sheet)return;
+  let sy=0,startT=0,dragging=false,decided=false;const maxDown=()=>Math.max(120,sheet.offsetHeight-160);
+  const curT=()=>parseFloat((sheet.style.transform.match(/-?\d+\.?\d*/)||[0])[0])||0;
+  const setT=y=>{sheet.style.transform="translateY("+y+"px)";};
+  sheet.addEventListener("touchstart",e=>{if(e.touches.length!==1)return;sy=e.touches[0].clientY;startT=curT();dragging=false;decided=false;sheet.style.transition="none";},{passive:true});
+  sheet.addEventListener("touchmove",e=>{const dy=e.touches[0].clientY-sy;
+    if(!decided){decided=true;
+      // drag the sheet if it's already pulled down, or if content is at top and user pulls down
+      if(startT>0||(sheet.scrollTop<=0&&dy>0))dragging=true;else dragging=false;}
+    if(dragging){let y=Math.max(0,Math.min(maxDown(),startT+dy));setT(y);if(e.cancelable)e.preventDefault();}
+  },{passive:false});
+  sheet.addEventListener("touchend",()=>{if(!dragging)return;dragging=false;sheet.style.transition="transform .22s";setT(curT()>maxDown()*0.45?maxDown():0);setTimeout(()=>customMap&&customMap.invalidateSize(),260);});
+}
+function outAndBack(r){const fwd=r.coords;if(fwd.length<2)return r;const back=fwd.slice(0,-1).reverse();const coords=fwd.concat(back);const cum=cumDist(coords);return {coords,cum,distM:cum[cum.length-1],ascM:Math.round(ascentOf(coords)),source:r.source};}
+function setMapHint(on){const h=document.getElementById("mapHint");if(h)h.classList.toggle("on",on);}
+function addCustPt(la,ln,name,src){custPts.push({la,ln,name:name||("Bod "+(custPts.length+1)),src:src||"map"});const m=L.circleMarker([la,ln],{radius:7,color:"#fff",weight:2,fillColor:"#2b74c6",fillOpacity:1}).addTo(customMap).bindTooltip(name||"",{direction:"top"});custMarkers.push(m);if(custLine){customMap.removeLayer(custLine);custLine=null;}renderCustPts();return custPts.length-1;}
+function renderCustPts(){const w=document.getElementById("custPts");
+  let html=custPts.map((p,i)=>`${i?'<div class="chconn"></div>':''}<div class="chpill"><span class="n">${i+1}</span><span class="nm">${p.name}</span><button class="del" data-i="${i}">✕</button></div>`).join("");
+  html+=`${custPts.length?'<div class="chconn"></div>':''}<button class="chadd" id="chAdd">＋</button>`;
+  w.innerHTML=html;
+  w.querySelectorAll(".del").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;custPts.splice(i,1);customMap.removeLayer(custMarkers[i]);custMarkers.splice(i,1);if(custLine){customMap.removeLayer(custLine);custLine=null;}renderCustPts();});
+  const add=document.getElementById("chAdd");if(add)add.onclick=()=>{const menu=document.getElementById("addMenu");const open=menu.classList.toggle("on");if(!open)document.getElementById("addSearch").classList.remove("on");};
+  document.getElementById("custCalc").disabled=custPts.length<2;}
+function clearCust(){custPts=[];custMarkers.forEach(m=>customMap.removeLayer(m));custMarkers=[];if(custLine){customMap.removeLayer(custLine);custLine=null;}renderCustPts();document.getElementById("custResult").innerHTML="";custLastRoute=null;document.getElementById("custQ").value="";document.getElementById("custSuggest").innerHTML="";}
+let custQTimer=null;
+function onCustQ(e){const v=e.target.value.trim();const sg=document.getElementById("custSuggest");clearTimeout(custQTimer);
+  if(v.length<2){sg.innerHTML="";return;}
+  sg.innerHTML=`<div class="msg">Hľadám…</div>`;
+  custQTimer=setTimeout(async()=>{try{let res=await photonSearch(v,{tatra:true,limit:6});if(res.length<2){const more=await photonSearch(v,{limit:6});res=res.concat(more.filter(m=>!res.some(r=>r.la===m.la&&r.ln===m.ln)));}
+    if(!res.length){sg.innerHTML=`<div class="msg">Nič sa nenašlo — skús iný názov.</div>`;return;}
+    sg.innerHTML=res.slice(0,6).map((r,i)=>`<button data-i="${i}"><b>${r.name}</b><small>${r.label||""}</small></button>`).join("");
+    sg.querySelectorAll("button").forEach(b=>b.onclick=()=>{const r=res[+b.dataset.i];addCustPt(r.la,r.ln,r.name,"search");customMap.panTo([r.la,r.ln]);document.getElementById("custQ").value="";sg.innerHTML="";document.getElementById("addSearch").classList.remove("on");document.getElementById("addMenu").classList.remove("on");});
+  }catch(err){sg.innerHTML=`<div class="msg">Vyhľadávanie je dostupné len online.</div>`;}},350);
+}
+function custRoutePts(){return custPts.map(p=>[p.la,p.ln]);}
+async function calcCust(){document.getElementById("custResult").innerHTML=`<div class="skel" style="height:120px"></div>`;let r=await routeFromPoints(custRoutePts());if(!r){document.getElementById("custResult").innerHTML=`<div class="foodbox">Trasu sa nepodarilo vypočítať.</div>`;return;}if(okruh)r=outAndBack(r);custLastRoute=r;
+  if(custLine)customMap.removeLayer(custLine);const ll=r.coords.map(c=>[c[0],c[1]]);L.polyline(ll,{color:"#fff",weight:6,opacity:.9}).addTo(customMap);custLine=L.polyline(ll,{color:"#2b74c6",weight:4}).addTo(customMap);customMap.fitBounds(custLine.getBounds().pad(.2));showCustResult(r);}
+function showCustResult(r){const t=naismithMin(r.distM,r.ascM)*custPaceMul;const eMax=Math.max(...r.coords.map(c=>c[2]));const bad=r.source==="approx";
+  document.getElementById("custResult").innerHTML=`
+    <div class="dstats" style="margin:6px 0 12px"><div class="st"><b class="${bad?'':'live'}">${fmtDur(t)}</b><span>čas</span></div><div class="st"><b>${(r.distM/1000).toFixed(1)} km</b><span>dĺžka</span></div><div class="st"><b>↑${r.ascM} m</b><span>prevýšenie</span></div><div class="st"><b>${Math.round(eMax)} m</b><span>najvyššie</span></div></div>
+    ${bad?'<div class="maptip" style="margin:-4px 0 10px">Trasu po chodníkoch sa nepodarilo nájsť — zobrazená je priama čiara. Skús body bližšie k značeným trasám.</div>':''}
+    <div class="viz">${profileSVG(r.coords,r.cum,660,150,{})}</div>
+    <div class="csbtns" style="margin-top:14px"><button class="pri" id="custNav"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M8 1 L14 15 L8 11 L2 15 Z" fill="#fff"/></svg> Navigovať</button></div>`;
+  document.getElementById("custNav").onclick=()=>{const pts=custRoutePts();const synth={id:"custom",n:"Vlastná trasa",wp:pts.map((p,i)=>({n:(custPts[i]?custPts[i].name:"cieľ"),la:p[0],ln:p[1],e:0,t:i===0?"start":(i===pts.length-1?"vrchol":"point")}))};startNav(synth,r);};
+}
+
+/* ===== NAVIGATION (skutočná — od tvojej polohy) ===== */
+let nav={map:null,route:null,base:null,tour:null,watch:null,me:null,follow:true,wake:null,startT:0,lastP:null,speed:0,built:false,building:false,heading:0,doneLine:null,remainLine:null,approachLen:0};
+function nearestOnRoute(la,ln,coords,cum){let best={d:Infinity,along:0};for(let i=0;i<coords.length-1;i++){const ay=coords[i][0],ax=coords[i][1],by=coords[i+1][0],bx=coords[i+1][1];const kx=Math.cos(la*Math.PI/180);const ax2=ax*kx,bx2=bx*kx,px=ln*kx;const dx=bx2-ax2,dy=by-ay;const L2=dx*dx+dy*dy;let tp=L2?((px-ax2)*dx+(la-ay)*dy)/L2:0;tp=Math.max(0,Math.min(1,tp));const py=ay+tp*dy,qx=(ax2+tp*dx)/kx;const dd=haversine(la,ln,py,qx);if(dd<best.d)best={d:dd,along:cum[i]+tp*(cum[i+1]-cum[i])};}return best;}
+function remainingAscent(coords,cum,along){let a=0;for(let i=1;i<coords.length;i++){if(cum[i]<along)continue;const d=coords[i][2]-coords[i-1][2];if(d>0)a+=d;}return Math.round(a);}
+function bearing(a,b){const y1=a[0]*Math.PI/180,y2=b[0]*Math.PI/180,dl=(b[1]-a[1])*Math.PI/180;const y=Math.sin(dl)*Math.cos(y2);const x=Math.cos(y1)*Math.sin(y2)-Math.sin(y1)*Math.cos(y2)*Math.cos(dl);return (Math.atan2(y,x)*180/Math.PI+360)%360;}
+function splitAt(coords,cum,along){let i=0;while(i<cum.length-1&&cum[i+1]<along)i++;const seg=(cum[i+1]-cum[i])||1;const f=Math.max(0,Math.min(1,(along-cum[i])/seg));const px=[coords[i][0]+f*((coords[i+1]||coords[i])[0]-coords[i][0]),coords[i][1]+f*((coords[i+1]||coords[i])[1]-coords[i][1])];const done=coords.slice(0,i+1).map(c=>[c[0],c[1]]);done.push(px);const remain=[px].concat(coords.slice(i+1).map(c=>[c[0],c[1]]));return {done,remain,px};}
+const NAVARROW='<div class="navarrow"><svg viewBox="0 0 24 24"><path d="M12 2 L19 21 L12 16.5 L5 21 Z" fill="#2b74c6" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>';
+async function buildNavRoute(me,base){let approach=null;
+  try{const ar=await routeFromPoints([[me[0],me[1]],[base.coords[0][0],base.coords[0][1]]]);if(ar&&ar.coords.length>1)approach=ar.coords;}catch(e){}
+  if(!approach){const e0=base.coords[0][2]||0;approach=[[me[0],me[1],e0],[base.coords[0][0],base.coords[0][1],e0]];}
+  const coords=approach.slice(0,-1).concat(base.coords);const cum=cumDist(coords);
+  return {coords,cum,distM:cum[cum.length-1],ascM:Math.round(ascentOf(coords)),source:base.source,approachLen:cumDist(approach)[approach.length-1]};
+}
+function navOrient(e){let hd=null;if(typeof e.webkitCompassHeading==="number"&&!isNaN(e.webkitCompassHeading))hd=e.webkitCompassHeading;else if(typeof e.alpha==="number")hd=(360-e.alpha)%360;if(hd==null||isNaN(hd))return;nav.compass=hd;nav.heading=hd;const el=nav.me&&nav.me.getElement&&nav.me.getElement();if(el){const av=el.querySelector(".navarrow");if(av)av.style.transform="rotate("+hd+"deg)";}}
+function startCompass(){const add=()=>{window.addEventListener("deviceorientationabsolute",navOrient,true);window.addEventListener("deviceorientation",navOrient,true);};try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==="function"){DeviceOrientationEvent.requestPermission().then(s=>{if(s==="granted")add();}).catch(()=>{});}else add();}catch(e){try{add();}catch(_){}}}
+function stopCompass(){try{window.removeEventListener("deviceorientationabsolute",navOrient,true);window.removeEventListener("deviceorientation",navOrient,true);}catch(e){}nav.compass=null;}
+async function startNav(t,preRoute){nav.tour=t;nav.follow=true;nav.startT=Date.now();nav.lastP=null;nav.speed=0;nav.built=false;nav.building=false;nav.heading=0;nav.me=null;nav.doneLine=null;nav.remainLine=null;
+  document.getElementById("navTitle").textContent=t.n;openNavOverlay();nav.compass=null;startCompass();
+  document.getElementById("navTab").classList.add("live");
+  if(typeof L==="undefined"){document.getElementById("navPanel").innerHTML=`<div class="navhint">Navigácia potrebuje mapový modul — otvor appku aspoň raz online, aby sa uložil, potom už pôjde aj offline.</div>`;return;}
+  document.getElementById("navPanel").innerHTML=`<div class="navhint">Hľadám tvoju polohu (GPS)…<br><small>Vonku pod otvoreným nebom to ide najrýchlejšie.</small></div>`;
+  nav.base=preRoute||await loadRoute(t);nav.route=nav.base;
+  if(nav.map){nav.map.remove();nav.map=null;}nav.map=baseMap(document.getElementById("navMap"));
+  (t.wp||[]).forEach(p=>L.circleMarker([p.la,p.ln],{radius:p.t==="start"?7:6,color:"#fff",weight:2,fillColor:pt(p.t),fillOpacity:1}).addTo(nav.map).bindTooltip(p.n,{direction:"top",offset:[0,-6]}));
+  nav.remainLine=L.polyline(nav.base.coords.map(c=>[c[0],c[1]]),{color:"#2b74c6",weight:5}).addTo(nav.map);
+  nav.doneLine=L.polyline([],{color:"#9fb3c4",weight:5,opacity:.85}).addTo(nav.map);
+  try{nav.map.fitBounds(nav.remainLine.getBounds().pad(.18));}catch(e){}
+  nav.map.on("dragstart",()=>nav.follow=false);
+  setTimeout(()=>nav.map&&nav.map.invalidateSize(),120);
+  try{if("wakeLock" in navigator)navigator.wakeLock.request("screen").then(w=>nav.wake=w).catch(()=>{});}catch(e){}
+  if(!("geolocation" in navigator)){document.getElementById("navPanel").innerHTML=`<div class="navhint">GPS nie je v tomto prehliadači dostupné.</div>`;return;}
+  nav.watch=navigator.geolocation.watchPosition(onNavPos,()=>{if(!nav.built)document.getElementById("navPanel").innerHTML=`<div class="navhint">Povoľ polohu a skús vonku pod otvoreným nebom.</div>`;},{enableHighAccuracy:true,maximumAge:1200,timeout:20000});
+}
+async function onNavPos(p){const la=p.coords.latitude,ln=p.coords.longitude,t=p.timestamp||Date.now();const me=[la,ln];
+  // heading: kompas telefónu má prednosť; inak z pohybu / GPS kurzu
+  if(nav.compass==null){
+    if(typeof p.coords.heading==="number"&&!isNaN(p.coords.heading)&&p.coords.speed>0.5)nav.heading=p.coords.heading;
+    else if(nav.lastP){const mv=haversine(nav.lastP.la,nav.lastP.ln,la,ln);if(mv>2)nav.heading=bearing([nav.lastP.la,nav.lastP.ln],me);}
+  }
+  // build combined route (me -> start -> tour) on first fix
+  if(!nav.built&&!nav.building){nav.building=true;try{const combined=await buildNavRoute(me,nav.base);nav.route=combined;nav.approachLen=combined.approachLen;nav.remainLine.setLatLngs(combined.coords.map(c=>[c[0],c[1]]));nav.built=true;}catch(e){nav.route=nav.base;nav.built=true;}nav.building=false;}
+  const r=nav.route;
+  if(!nav.me){nav.me=L.marker(me,{icon:L.divIcon({className:"navme",html:NAVARROW,iconSize:[36,36],iconAnchor:[18,18]}),zIndexOffset:1000}).addTo(nav.map);}else nav.me.setLatLng(me);
+  const ael=nav.me.getElement&&nav.me.getElement();if(ael&&nav.compass==null){const av=ael.querySelector(".navarrow");if(av)av.style.transform="rotate("+nav.heading+"deg)";}
+  if(nav.follow)nav.map.panTo(me,{animate:true,duration:.4});
+  if(nav.lastP){const dd=haversine(nav.lastP.la,nav.lastP.ln,la,ln);const dt=(t-nav.lastP.t)/1000;if(dt>0&&dt<30){const inst=dd/dt;if(dd>1.5)nav.speed=nav.speed?nav.speed*0.6+inst*0.4:inst;}}
+  nav.lastP={la,ln,t};
+  const total=r.cum[r.cum.length-1];const near=nearestOnRoute(la,ln,r.coords,r.cum);const along=near.along;
+  // consume route: split into done + remaining
+  const sp=splitAt(r.coords,r.cum,along);if(nav.doneLine)nav.doneLine.setLatLngs(sp.done);if(nav.remainLine)nav.remainLine.setLatLngs(sp.remain);
+  const offRoute=near.d>50;const remain=Math.max(0,total-along)+(offRoute?near.d:0);
+  const etaMin=naismithMin(remain,remainingAscent(r.coords,r.cum,along));
+  const kmh=nav.speed*3.6;const elapsed=(Date.now()-nav.startT)/60000;const curEl=elevAt(r.coords,r.cum,along);
+  const toStart=nav.built&&along<nav.approachLen-20;
+  const phase=toStart?`<div class="navphase">→ ideš k štartu túry (${fmtKm(nav.approachLen-along)})</div>`:(offRoute?`<div class="navphase off">⚠ si ${Math.round(near.d)} m od trasy — vráť sa na chodník</div>`:`<div class="navphase on">na trase</div>`);
+  document.getElementById("navPanel").innerHTML=`
+    ${phase}
+    <div class="navprof">${profileSVG(r.coords,r.cum,660,66,{marker:total?along/total:0})}</div>
+    <div class="navstats">
+      <div><b class="big num">${fmtKm(remain)}</b><span>do cieľa</span></div>
+      <div><b class="num">${(Math.max(0,along)/1000).toFixed(1)}</b><span>prejdené km</span></div>
+      <div><b class="num">${kmh>0.4&&kmh<12?kmh.toFixed(1):"–"}</b><span>tempo km/h</span></div>
+      <div><b class="num">${fmtDur(etaMin)}</b><span>zostáva</span></div>
+    </div>
+    <div style="text-align:center;font-size:11px;color:var(--faint);margin-top:9px;font-family:var(--num)">čas ${fmtDur(elapsed)} · nadm. výška ${Math.round(curEl)} m</div>
+    <button class="navstop" id="navStop">Ukončiť navigáciu</button>`;
+  const sb=document.getElementById("navStop");if(sb)sb.onclick=()=>{if(document.getElementById("navov").classList.contains("on"))history.back();stopNav();};
+}
+function stopNav(){stopCompass();if(nav.watch!=null){navigator.geolocation.clearWatch(nav.watch);nav.watch=null;}if(nav.wake){try{nav.wake.release();}catch(e){}nav.wake=null;}if(nav.map){nav.map.remove();nav.map=null;}nav.me=null;nav.tour=null;nav.built=false;document.getElementById("navov").classList.remove("on");document.getElementById("navTab").classList.remove("live");document.body.style.overflow=document.querySelector(".sheet.on")?"hidden":"";}
+document.getElementById("navClose").onclick=()=>{if(document.getElementById("navov").classList.contains("on"))history.back();};
+document.getElementById("navRecenter").onclick=()=>{nav.follow=true;if(nav.me&&nav.map)nav.map.panTo(nav.me.getLatLng());};
+
+/* ===== HEADER WEATHER by current location ===== */
+async function headerWx(){
+  let lat=WXLOC[0][1],ln=WXLOC[0][2],label="Štrbské Pleso";
+  if(myPos){lat=myPos.lat;ln=myPos.ln;label="tvoja poloha";}
+  const d=await loadWeather(lat,ln);if(!d)return;const ci=WMO[d.current.weather_code]||["","cloud"];
+  const c=document.getElementById("wxChip");c.querySelector(".tv").innerHTML=`${wxSVG(ci[1],20)}${Math.round(d.current.temperature_2m)}°`;c.querySelector(".tv").style.display="inline-flex";c.querySelector(".tv").style.alignItems="center";c.querySelector(".tv").style.gap="5px";
+  document.getElementById("wxChipLoc").textContent=label;
+}
+document.getElementById("wxChip").onclick=()=>switchTab("weather");
+function initLocation(){if(!("geolocation" in navigator))return headerWx();navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,ln:p.coords.longitude};headerWx();},()=>headerWx(),{enableHighAccuracy:false,maximumAge:600000,timeout:8000});}
+
+/* swipe medzi kartami je zámerne vypnutý — prepína sa len spodnou lištou */
+
+/* ===== INIT ===== */
+function updateOnline(){document.getElementById("offlineBanner").classList.toggle("show",!navigator.onLine);}
+window.addEventListener("online",()=>{updateOnline();headerWx();});window.addEventListener("offline",updateOnline);
+document.getElementById("q").oninput=e=>{F.q=e.target.value;render();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(document.getElementById("fsGallery").classList.contains("on"))closeGallery();else if(document.getElementById("fsMap").classList.contains("on"))closeFsMap();else if(document.getElementById("navov").classList.contains("on"))document.getElementById("navClose").click();else{closeDetail();closeSheet("sheetF","scrimF");}}});
+buildStaticUI();render();updateOnline();headerWx();initLocation();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
+</script>
+</body>
+</html>
