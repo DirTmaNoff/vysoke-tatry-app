@@ -2,7 +2,7 @@
    - App shell precached => appka sa spustí offline
    - Runtime cache: mapové dlaždice, počasie, trasy (stale-while-revalidate)
    - Tým, ako sa pohybuješ po mape online, sa dlaždice ukladajú a fungujú aj offline */
-const VER = 'tatry-v16';
+const VER = 'tatry-v17';
 const SHELL = VER + '-shell';
 const TILES = VER + '-tiles';
 const API   = VER + '-api';

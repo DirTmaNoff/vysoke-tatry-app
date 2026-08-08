@@ -299,6 +299,44 @@ body.custview #topbar{display:none}
 .okruhrow b{font-size:14px;color:var(--ink)}
 .okruhrow small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 
+/* ===== TÚRY — PREHĽADNÁ MAPA ===== */
+.tours-map-view{padding-top:13px}
+.tours-overview-map{height:56vh;min-height:340px;max-height:580px;border-radius:18px;overflow:hidden;border:1px solid var(--line2);background:var(--panel2);position:relative;box-shadow:0 6px 22px #12395f12}
+.tours-overview-map .leaflet-control-attribution{display:none}
+.tours-overview-map .leaflet-control-zoom{border:none!important;box-shadow:0 2px 8px #0002}
+.tours-overview-map .leaflet-control-zoom a{border-radius:10px;background:#fff;border:1px solid var(--line2);color:var(--ink);font-weight:700}
+.tours-overview-map .leaflet-control-zoom a:first-child{border-radius:10px 10px 0 0}
+.tours-overview-map .leaflet-control-zoom a:last-child{border-radius:0 0 10px 10px;border-top:none}
+.tours-browse-btn{width:100%;margin-top:13px;background:linear-gradient(135deg,#3480d6,#1f5aa0);color:#fff;border:none;border-radius:14px;padding:17px 20px;font-size:16px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 8px 22px #2b74c64a;cursor:pointer;letter-spacing:.01em}
+.tours-browse-btn:active{transform:scale(.985);box-shadow:0 4px 12px #2b74c64a}
+.tours-browse-btn svg{width:21px;height:21px}
+.tours-overview-hint{font-size:12px;color:var(--muted);text-align:center;margin:11px 3px 0;line-height:1.5}
+.tours-legend{display:flex;gap:13px;flex-wrap:wrap;margin:11px 3px 4px;font-size:11.5px;color:var(--muted);font-weight:600}
+.tours-legend .leg{display:inline-flex;align-items:center;gap:6px}
+.tours-legend i{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #fff;box-shadow:0 0 0 1px var(--line2)}
+/* user location marker */
+.userloc-marker{background:none!important;border:none!important}
+.userloc-dot{width:18px;height:18px;border-radius:50%;background:#2b74c6;border:3px solid #fff;box-shadow:0 0 0 2px #2b74c644,0 2px 6px #0004;position:relative}
+.userloc-dot::before{content:"";position:absolute;inset:-8px;border-radius:50%;background:#2b74c666;animation:userPulse 2s ease-out infinite}
+@keyframes userPulse{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.8);opacity:0}}
+/* tooltip + popup */
+.leaflet-tooltip.tour-tip{background:#fff;border:1px solid var(--line2);border-radius:10px;box-shadow:0 4px 14px #0001a;padding:8px 11px;font-size:12.5px;color:var(--ink);font-weight:600}
+.leaflet-tooltip.tour-tip::before{display:none}
+.tour-popup-wrap .leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 8px 28px #0002;padding:0;overflow:hidden}
+.tour-popup-wrap .leaflet-popup-content{margin:0}
+.tour-popup{min-width:200px;max-width:260px}
+.tour-popup-h{padding:11px 14px 8px;font-size:14px;font-weight:800;color:var(--ink);border-bottom:1px solid var(--line);background:var(--blue-soft)}
+.tour-popup-a{display:flex;flex-direction:column;gap:1px;padding:10px 14px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line);font-size:13px;font-weight:600;transition:background .15s}
+.tour-popup-a:last-child{border-bottom:none}
+.tour-popup-a:active{background:var(--blue-soft)}
+.tour-popup-a span{font-size:10.5px;color:var(--faint);font-weight:500;text-transform:capitalize}
+/* list view */
+.tours-list-view{animation:fade .2s}
+.tours-list-header{display:flex;align-items:center;justify-content:space-between;padding:14px 0 0;margin-bottom:2px}
+.tours-list-header h2{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.tours-list-close{width:38px;height:38px;border-radius:50%;background:var(--panel);border:1px solid var(--line2);color:var(--muted);font-size:16px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #0001;flex:none}
+.tours-list-close:active{transform:scale(.92);color:var(--blue)}
+
 /* bottom bar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:80;height:calc(var(--bar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex}
 .tabbar button{flex:1;border:none;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--faint);font-size:10px;font-weight:600;padding-top:8px}
@@ -429,13 +467,35 @@ button:active{transform:scale(.965)}
 
   <!-- TÚRY -->
   <section class="tab on" id="tab-tours">
-    <div class="tools">
-      <div class="searchbox"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#5a7085" stroke-width="1.6"/><path d="M11 11 L14 14" stroke="#5a7085" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Hľadať miesto, chatu, dolinu…" autocomplete="off"></div>
-      <button class="filterbtn" id="openFilter"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4H14 M4 8H12 M6 12H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Filtre<span class="fbadge" id="fbadge">0</span></button>
+    <!-- MAP VIEW (default) -->
+    <div id="toursMapView" class="tours-map-view">
+      <div class="pagetitle">Mapa Vysokých Tatier</div>
+      <div class="pagesub">Všetky ciele a checkpointy na jednej mape — ťukni na značku pre detail túry.</div>
+      <div class="tours-overview-map" id="toursOverviewMap"></div>
+      <div class="tours-legend">
+        <span class="leg"><i style="background:#152a3e"></i>vrchol</span>
+        <span class="leg"><i style="background:#2b74c6"></i>chata</span>
+        <span class="leg"><i style="background:#2f7cc0"></i>pleso / vodopád</span>
+        <span class="leg"><i style="background:#cf941c"></i>sedlo</span>
+        <span class="leg"><i style="background:#2b74c6;box-shadow:0 0 0 2px #2b74c644"></i>tu si</span>
+      </div>
+      <button class="tours-browse-btn" id="toursBrowseBtn"><svg viewBox="0 0 24 24" fill="none" width="21" height="21"><path d="M4 6h16M4 12h16M4 18h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Prehľadávať túry</button>
+      <div class="tours-overview-hint" id="toursMapHint">Hľadám tvoju polohu…</div>
     </div>
-    <div class="offline-banner" id="offlineBanner">Si offline — zobrazuje sa uložený obsah.</div>
-    <div class="count" id="count"></div>
-    <div class="grid" id="grid"></div>
+    <!-- LIST VIEW (po kliku na tlačidlo) -->
+    <div id="toursListView" class="tours-list-view" style="display:none">
+      <div class="tours-list-header">
+        <h2>Túry</h2>
+        <button class="tours-list-close" id="toursListClose" aria-label="Späť na mapu">✕</button>
+      </div>
+      <div class="tools">
+        <div class="searchbox"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5" stroke="#5a7085" stroke-width="1.6"/><path d="M11 11 L14 14" stroke="#5a7085" stroke-width="1.6" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Hľadať miesto, chatu, dolinu…" autocomplete="off"></div>
+        <button class="filterbtn" id="openFilter"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 4H14 M4 8H12 M6 12H10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Filtre<span class="fbadge" id="fbadge">0</span></button>
+      </div>
+      <div class="offline-banner" id="offlineBanner">Si offline — zobrazuje sa uložený obsah.</div>
+      <div class="count" id="count"></div>
+      <div class="grid" id="grid"></div>
+    </div>
   </section>
 
   <!-- VLASTNÁ TRASA -->
@@ -943,6 +1003,7 @@ function switchTab(name){
   if(name==="weather"&&!weatherInit){weatherInit=true;renderWeatherTab();}
   if(name==="warnings"&&!warnInit){warnInit=true;renderWarnings();}
   if(name==="custom"&&!customInit){customInit=true;initCustom();}else if(name==="custom"&&customMap){refreshCustomMap();}
+  if(name==="tours"){const mv=document.getElementById("toursMapView");if(mv&&mv.style.display!=="none")refreshToursOverviewMap();}
 }
 document.querySelectorAll("#tabbar button[data-tab]").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
 function _hideNav(){document.getElementById("navov").classList.remove("on");document.body.style.overflow=document.querySelector(".sheet.on")?"hidden":"";}
@@ -1127,16 +1188,95 @@ async function headerWx(){
   document.getElementById("wxChipLoc").textContent=label;
 }
 document.getElementById("wxChip").onclick=()=>switchTab("weather");
-function initLocation(){if(!("geolocation" in navigator))return headerWx();navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,ln:p.coords.longitude};headerWx();},()=>headerWx(),{enableHighAccuracy:false,maximumAge:600000,timeout:8000});}
+function initLocation(){if(!("geolocation" in navigator)){const h=document.getElementById("toursMapHint");if(h)h.textContent="Poloha nedostupná — zobrazujem celé Vysoké Tatry.";return headerWx();}navigator.geolocation.getCurrentPosition(p=>{myPos={lat:p.coords.latitude,ln:p.coords.longitude};headerWx();updateToursUserMarker();const h=document.getElementById("toursMapHint");if(h)h.textContent="Tvoja poloha je na mape — modrá bodka s pulzom.";},()=>{headerWx();const h=document.getElementById("toursMapHint");if(h)h.textContent="Poloha nedostupná — zobrazujem celé Vysoké Tatry. Povoľ GPS pre zobrazenie polohy.";},{enableHighAccuracy:false,maximumAge:600000,timeout:8000});}
 
 /* swipe medzi kartami je zámerne vypnutý — prepína sa len spodnou lištou */
+
+/* ===== TÚRY — PREHĽADNÁ MAPA (ciele + tvoja poloha) ===== */
+let toursOverviewMap=null,toursUserMarker=null,toursInitDone=false;
+function initToursOverviewMap(){
+  if(toursInitDone){refreshToursOverviewMap();return;}
+  if(typeof L==="undefined"){document.getElementById("toursOverviewMap").innerHTML='<div class="navhint" style="padding:30px">Mapa sa načíta, keď budeš online aspoň raz. Skús to prosím so signálom.</div>';return;}
+  toursInitDone=true;
+  toursOverviewMap=baseMap(document.getElementById("toursOverviewMap"),{attr:false});
+  // východiskový výrez — celé Vysoké Tatry
+  toursOverviewMap.fitBounds([[TBBOX.minLat,TBBOX.minLon],[TBBOX.maxLat,TBBOX.maxLon]],{padding:[18,18],maxZoom:12});
+  // zbieranie cieľov túr — unikátne podľa polohy (zaokrúhlené na ~100 m)
+  const dests=new Map();
+  T.forEach(tour=>{
+    let dest=null;
+    for(let i=tour.wp.length-1;i>=0;i--){if(["vrchol","chata","pleso","vodopad","sedlo"].includes(tour.wp[i].t)){dest=tour.wp[i];break;}}
+    if(!dest)dest=tour.wp[tour.wp.length-1];
+    const key=dest.la.toFixed(3)+","+dest.ln.toFixed(3);
+    if(!dests.has(key))dests.set(key,{la:dest.la,ln:dest.ln,n:dest.n,t:dest.t,tours:[]});
+    dests.get(key).tours.push(tour);
+  });
+  // pridanie značiek (cieľov / checkpointov)
+  dests.forEach(d=>{
+    const col=pt(d.t);
+    const m=L.circleMarker([d.la,d.ln],{radius:8,color:"#fff",weight:2.5,fillColor:col,fillOpacity:1});
+    m.addTo(toursOverviewMap);
+    if(d.tours.length===1){
+      const t=d.tours[0];
+      m.bindTooltip('<b>'+d.n+'</b><br><span style="font-size:11px;color:#5a7085">'+t.n+'</span>',{direction:"top",offset:[0,-8],className:"tour-tip"});
+      m.on("click",()=>openDetail(t.id));
+    }else{
+      m.bindTooltip('<b>'+d.n+'</b><br><span style="font-size:11px;color:#5a7085">'+d.tours.length+' túr · klikni pre zoznam</span>',{direction:"top",offset:[0,-8],className:"tour-tip"});
+      m.on("click",()=>{
+        const html='<div class="tour-popup"><div class="tour-popup-h">'+d.n+'</div>'+
+          d.tours.map(t=>'<a class="tour-popup-a" data-id="'+t.id+'" href="#">'+t.n+'<span>'+CAT[t.cat]+' · '+DIFF[t.diff]+'</span></a>').join("")+'</div>';
+        L.popup({className:"tour-popup-wrap",maxWidth:260}).setLatLng([d.la,d.ln]).setContent(html).openOn(toursOverviewMap);
+      });
+    }
+  });
+  // event delegation — klik na túru v popup otvorí detail
+  toursOverviewMap.on("popupopen",e=>{
+    const el=e.popup.getElement();if(!el)return;
+    el.querySelectorAll("a[data-id]").forEach(a=>a.onclick=ev=>{ev.preventDefault();toursOverviewMap.closePopup();openDetail(a.dataset.id);});
+  });
+  // ak už máme polohu, pridaj marker
+  if(myPos)updateToursUserMarker();
+  // refreš veľkosti (mapa v inicializácii niekedy potrebuje jemný lift)
+  setTimeout(()=>toursOverviewMap&&toursOverviewMap.invalidateSize(),120);
+  [260,600].forEach(ms=>setTimeout(()=>toursOverviewMap&&toursOverviewMap.invalidateSize(),ms));
+}
+function updateToursUserMarker(){
+  if(!toursOverviewMap||!myPos)return;
+  if(toursUserMarker){toursUserMarker.setLatLng([myPos.lat,myPos.ln]);return;}
+  toursUserMarker=L.marker([myPos.lat,myPos.ln],{icon:L.divIcon({className:"userloc-marker",html:'<div class="userloc-dot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000}).addTo(toursOverviewMap);
+  toursUserMarker.bindTooltip("Tu si",{direction:"top",offset:[0,-9],className:"tour-tip"});
+  // ak je používateľ v dosahu (~120 km), rozšír výrez mapy aby ho zahŕňal
+  const d=haversine(TBBOX.cLat,TBBOX.cLon,myPos.lat,myPos.ln);
+  if(d<120000){
+    const b=L.latLngBounds([[TBBOX.minLat,TBBOX.minLon],[TBBOX.maxLat,TBBOX.maxLon],[myPos.lat,myPos.ln]]);
+    toursOverviewMap.fitBounds(b,{padding:[18,18],maxZoom:12});
+  }
+}
+function refreshToursOverviewMap(){
+  if(!toursOverviewMap){initToursOverviewMap();return;}
+  requestAnimationFrame(()=>toursOverviewMap.invalidateSize());
+  [80,260,600].forEach(ms=>setTimeout(()=>toursOverviewMap&&toursOverviewMap.invalidateSize(),ms));
+}
+function showToursListView(){
+  document.getElementById("toursMapView").style.display="none";
+  document.getElementById("toursListView").style.display="block";
+  window.scrollTo(0,0);
+}
+function showToursMapView(){
+  document.getElementById("toursListView").style.display="none";
+  document.getElementById("toursMapView").style.display="block";
+  window.scrollTo(0,0);
+  refreshToursOverviewMap();
+}
 
 /* ===== INIT ===== */
 function updateOnline(){document.getElementById("offlineBanner").classList.toggle("show",!navigator.onLine);}
 window.addEventListener("online",()=>{updateOnline();headerWx();});window.addEventListener("offline",updateOnline);
 document.getElementById("q").oninput=e=>{F.q=e.target.value;render();};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(document.getElementById("fsGallery").classList.contains("on"))closeGallery();else if(document.getElementById("fsMap").classList.contains("on"))closeFsMap();else if(document.getElementById("navov").classList.contains("on"))document.getElementById("navClose").click();else{closeDetail();closeSheet("sheetF","scrimF");}}});
-buildStaticUI();render();updateOnline();headerWx();initLocation();
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(document.getElementById("fsGallery").classList.contains("on"))closeGallery();else if(document.getElementById("fsMap").classList.contains("on"))closeFsMap();else if(document.getElementById("navov").classList.contains("on"))document.getElementById("navClose").click();else if(document.getElementById("toursListView").style.display!=="none"){showToursMapView();}else{closeDetail();closeSheet("sheetF","scrimF");}}});
+buildStaticUI();render();updateOnline();headerWx();initLocation();initToursOverviewMap();
+document.getElementById("toursBrowseBtn").onclick=showToursListView;
+document.getElementById("toursListClose").onclick=showToursMapView;
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}
 </script>
 </body>
